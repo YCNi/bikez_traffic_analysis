@@ -1,0 +1,93 @@
+
+import numpy as np
+from matplotlib import pyplot as plt
+
+def find_passhw_thres(bikes_dict,stop_line, plot=True):
+    pass_time = []
+    for id in bikes_dict.keys():
+        for i in range(len(bikes_dict[id]['time'])-1):
+            t = bikes_dict[id]['time'][i]
+            if bikes_dict[id]['pos_lon'][i] <= stop_line and bikes_dict[id]['pos_lon'][i+1] > stop_line:
+                pass_time.append(t)
+                break
+    pass_time.sort()
+    pass_hw = [pass_time[i+1] - pass_time[i] for i in range(len(pass_time)-1)]
+    
+    if plot:
+        bin_width = 1
+        bins = np.arange(min(pass_hw), max(pass_hw) + bin_width, bin_width)
+        counts, _, _ = plt.hist(pass_hw, bins=bins, color='red', edgecolor='black')
+        plt.yticks(np.arange(0, counts.max() + 1, 5))
+        plt.xlabel("pass headway (s)",fontsize='xx-large')
+        plt.ylabel("Count",fontsize='xx-large')
+        plt.show()
+
+    return pass_time, pass_hw
+
+def find_cycles(pass_time,pass_hw,thres):
+    cycles = []
+    for i in range(len(pass_hw)):
+        if pass_hw[i] > thres:
+            cycles.append(pass_time[i])
+    cycles.append(pass_time[-1] + pass_hw[-1])
+    return cycles
+
+def monoton_increase(arr):
+    for i in range(len(arr)-1):
+        if arr[i] > arr[i+1]:
+            return False
+    return True
+
+def monoton_decrease(arr):
+    for i in range(len(arr)-1):
+        if arr[i] < arr[i+1]:
+            return False
+    return True
+
+def large_decrease(arr):
+    thres = 5
+    for i in range(1,len(arr)):
+        if arr[0] - arr[i] > thres:
+            return True
+    return False
+
+def detect_standstill(bikes_dict,stop_line,max_queue_length,time_thres,fluc_thres,dist_thres):
+    standstill = {}
+    for id in bikes_dict.keys():
+        times = bikes_dict[id]['time']
+        pos_lons = bikes_dict[id]['pos_lon']
+
+        standstill_periods = []
+        standstill_start = None
+
+        for i in range(len(times)):
+            max_point = max(pos_lons[:i+1])
+            window = list(range(max(i-5,0),min(i+5,len(pos_lons))))
+            fluc = max([pos_lons[j] for j in window]) - max_point if standstill_start is not None else 0
+            if fluc <= fluc_thres and pos_lons[i] <= stop_line and pos_lons[i] > (stop_line - max_queue_length):
+                if standstill_start is None:
+                    standstill_start = i
+                if i == len(times)-1:
+                    if times[i] - times[standstill_start] >= time_thres and monoton_increase(pos_lons[standstill_start:(i+1)]) == False and monoton_decrease(pos_lons[standstill_start:(i+1)]) == False and large_decrease(pos_lons[standstill_start:(i+1)]) == False:
+                        standstill_periods.append((times[standstill_start], times[i]))
+            else:
+                if standstill_start is not None:
+                    if times[i-1] - times[standstill_start] >= time_thres and monoton_increase(pos_lons[standstill_start:i]) == False and monoton_decrease(pos_lons[standstill_start:i]) == False and large_decrease(pos_lons[standstill_start:i]) == False:
+                        standstill_periods.append((times[standstill_start], times[i-1]))
+                    standstill_start = None
+        
+        if len(standstill_periods) == 1:
+            standstill[id] = standstill_periods[0]
+        elif len(standstill_periods) > 1:
+            for i in range(len(standstill_periods)-1):
+                if standstill_periods[i+1][0] - standstill_periods[i][1] <= dist_thres:
+                    ps = standstill_periods[i][0]
+                    pe = standstill_periods[i+1][1]
+                else:
+                    ps = standstill_periods[i+1][0]
+                    pe = standstill_periods[i+1][1]
+            standstill[id] = (ps, pe)
+        else:
+            standstill[id] = None
+    return standstill
+
