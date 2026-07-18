@@ -32,6 +32,14 @@ def find_cycles(pass_time,pass_hw,thres):
     cycles.append(pass_time[-1] + pass_hw[-1])
     return cycles
 
+def find_reverse(bikes_dict):
+    reverse_bikes = []
+    for id in bikes_dict.keys():
+        if bikes_dict[id]['pos_lon'][0] > bikes_dict[id]['pos_lon'][-1]:
+            #print("Bike {} is moving in reverse direction.".format(id))
+            reverse_bikes.append(id)
+    return reverse_bikes
+
 def monoton_increase(arr):
     for i in range(len(arr)-1):
         if arr[i] > arr[i+1]:
