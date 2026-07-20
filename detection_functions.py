@@ -2,16 +2,26 @@
 import numpy as np
 from matplotlib import pyplot as plt
 
-def find_passhw_thres(bikes_dict,stop_line, plot=True):
-    pass_time = []
+def find_pass_time(bikes_dict,id,stop_line):
+    pass_time = None
+    for i in range(len(bikes_dict[id]['time'])-1):
+        t = bikes_dict[id]['time'][i]
+        if bikes_dict[id]['pos_lon'][i] <= stop_line and bikes_dict[id]['pos_lon'][i+1] > stop_line:
+            pass_time = t
+            break
+    return pass_time
+
+def find_passhw_thres(bikes_dict,stop_line, standstill, plot=True):
+    pass_time_dict = {}
     for id in bikes_dict.keys():
-        for i in range(len(bikes_dict[id]['time'])-1):
-            t = bikes_dict[id]['time'][i]
-            if bikes_dict[id]['pos_lon'][i] <= stop_line and bikes_dict[id]['pos_lon'][i+1] > stop_line:
-                pass_time.append(t)
-                break
-    pass_time.sort()
-    pass_hw = [pass_time[i+1] - pass_time[i] for i in range(len(pass_time)-1)]
+        if standstill[id] is None:
+            continue
+        t = find_pass_time(bikes_dict,id,stop_line)
+        if t is not None:
+            pass_time_dict[id] = t
+    pass_time_dict_sort = dict(sorted(pass_time_dict.items(), key=lambda item: item[1], reverse=False))
+    pass_time_list = list(pass_time_dict_sort.values())
+    pass_hw = [pass_time_list[i+1] - pass_time_list[i] for i in range(len(pass_time_list)-1)]
     
     if plot:
         bin_width = 1
@@ -22,14 +32,20 @@ def find_passhw_thres(bikes_dict,stop_line, plot=True):
         plt.ylabel("Count",fontsize='xx-large')
         plt.show()
 
-    return pass_time, pass_hw
+    return pass_time_dict_sort, pass_hw
 
-def find_cycles(pass_time,pass_hw,thres):
-    cycles = []
+def find_cycles(pass_time_dict_sort,pass_hw,thres):
+    pass_time = list(pass_time_dict_sort.values())
+    cycles = [0]
     for i in range(len(pass_hw)):
         if pass_hw[i] > thres:
             cycles.append(pass_time[i])
     cycles.append(pass_time[-1] + pass_hw[-1])
+    return cycles
+
+def manual_clean_cycles(cycles,remove_cycles):
+    for i in remove_cycles:
+        cycles.remove(i)
     return cycles
 
 def find_reverse(bikes_dict):

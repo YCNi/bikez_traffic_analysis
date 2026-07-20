@@ -110,13 +110,21 @@ def plot_pos_lon(bikes_dict):
     #plt.title('Position along the segment')
     plt.show()
 
-def plot_pos_lon_cycles(bikes_dict, stop_line, cycles):
+def plot_pos_lon_standstill(bikes_dict, stop_line, standstill):
     plt.figure(figsize=(16, 10))
     for id in bikes_dict.keys():
-        plt.scatter(bikes_dict[id]['time'], bikes_dict[id]['pos_lon'], c='b', s=2)
+        colors = []
+        for i in range(len(bikes_dict[id]['pos_lon'])):
+            if standstill[id] is not None:
+                if bikes_dict[id]['time'][i] >= standstill[id][0] and bikes_dict[id]['time'][i] <= standstill[id][1]:
+                    colors.append('y')
+                else:
+                    colors.append('b')
+            else:
+                colors.append('b')
+        plt.scatter(bikes_dict[id]['time'], bikes_dict[id]['pos_lon'], c=colors, s=2)
+        plt.annotate(id, (bikes_dict[id]['time'][0], bikes_dict[id]['pos_lon'][0]), textcoords="offset points", xytext=(0,10), ha='center', fontsize=8)
     plt.axhline(y=stop_line, color='g', linestyle='-', linewidth=2)
-    for i in range(len(cycles)):
-        plt.axvline(x=cycles[i], color='r', linestyle='--')
     plt.xlabel('Time (s)')
     plt.ylabel('Longitudinal position (m)')
     #plt.xlim([0, 1400])
@@ -124,7 +132,7 @@ def plot_pos_lon_cycles(bikes_dict, stop_line, cycles):
     #plt.title('Position along the segment with cycles')
     plt.show()
 
-def plot_pos_lon_standstill(bikes_dict, stop_line, cycles, standstill):
+def plot_pos_lon_cycles(bikes_dict, stop_line, standstill, cycles):
     plt.figure(figsize=(16, 10))
     for id in bikes_dict.keys():
         colors = []

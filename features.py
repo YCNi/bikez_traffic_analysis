@@ -1,7 +1,8 @@
 
 import numpy as np
+from statistics import mean
 import matplotlib.pyplot as plt
-from detection_functions import find_reverse
+from detection_functions import find_pass_time, find_reverse
 
 def lateral_overlap(ego,leader):
     width = 0.8
@@ -165,3 +166,115 @@ def compute_max_speed(bikes_dict,headway,hw_thres,standstill):
         if len(speeds) > 0:
             max_speed[id] = max(speeds)
     return max_speed
+
+def overlaps(a, b):
+    return max(a[0], b[0]) < min(a[1], b[1])
+
+def find_queues(bikes_dict,cycles,standstill,dist_thres):
+    queues = {}
+    for i in range(len(cycles)-1):
+        cycle_start_end = (cycles[i], cycles[i+1])
+        queue_pos = {}
+        for id in bikes_dict.keys():
+            if standstill[id] is None:
+                continue
+            if overlaps(standstill[id], cycle_start_end) == True:
+                if (standstill[id][0] in bikes_dict[id]['time']) == False:
+                    continue
+                start_index = bikes_dict[id]['time'].index(standstill[id][0])
+                end_index = bikes_dict[id]['time'].index(standstill[id][1]) + 1
+                queue_pos[id] = max([bikes_dict[id]['pos_lon'][j] for j in range(start_index,end_index)])
+        if len(queue_pos) > 0:
+            queue_pos_sort = dict(sorted(queue_pos.items(), key=lambda item: item[1], reverse=True))
+            it = iter(queue_pos_sort.items())
+            first_id, first_pos = next(it)
+            queues[cycles[i]] = {first_id:first_pos}
+            current_pos = first_pos
+        else:
+            continue
+        for id, pos in it:
+            if pos >= current_pos - dist_thres:
+                queues[cycles[i]][id] = pos
+                current_pos = pos
+    delete_queues = []
+    for i in range(len(queues)-1):
+        this_key = list(queues.keys())[i]
+        next_key = list(queues.keys())[i+1]
+        if all(item in queues[next_key].keys() for item in queues[this_key].keys()) == True:
+            delete_queues.append(this_key)
+    for i in delete_queues:
+        del queues[i]
+    return queues
+
+def compute_jam_den(queues,lane_width):
+    if len(queues) == 0:
+        return print('no queue')
+    spacings = []
+    for q in queues.keys():
+        it = iter(queues[q].items())
+        _, current_pos = next(it)
+        for _, pos in it:
+            spacings.append(current_pos - pos)
+            current_pos = pos
+    avg_spacing = mean(spacings)
+    jam_den_m = 1000 / avg_spacing / lane_width
+    return jam_den_m
+
+def compute_sat_flow(queues,pass_time_dict,lane_width,thres):
+    if len(queues) == 0:
+        return print('no queue')
+    sat_hws = []
+    for q in queues.keys():
+        pass_time_queue = {}
+        for id in queues[q].keys():
+            if (id in pass_time_dict) == True:
+                pass_time_queue[id] = pass_time_dict[id]
+        if len(pass_time_queue) < 2:
+            continue
+        pass_time_ordered = dict(sorted(pass_time_queue.items(), key=lambda item: item[1], reverse=False))
+        it = iter(pass_time_ordered.items())
+        _, previous_pass_time = next(it)
+        for _, pass_time in it:
+            hw = pass_time - previous_pass_time
+            if hw < thres:
+                sat_hws.append(hw)
+            previous_pass_time = pass_time
+    avg_sat_hw = mean(sat_hws)
+    sat_flow_m = 3600 / avg_sat_hw / lane_width
+    return sat_flow_m
+
+def find_accel_start(times,standstill_end):
+    index = 0
+    for i in range(len(times)):
+        if times[i] > standstill_end:
+            index = i
+            break
+    return index
+
+def get_accel_profiles(bikes_dict,queues,standstill):
+    accel = {}
+    for q in queues.keys():
+        for id in queues[q].keys():
+            accel_start = find_accel_start(bikes_dict[id]['time'],standstill[id][1])
+            #accel_end = ...
+            accel[id] = {}
+            #...
+    return accel
+
+def find_decel_end(times,standstill_start):
+    index = 0
+    for i in range(len(times)):
+        if times[i] > standstill_start:
+            index = i
+            break
+    return index
+
+def get_decel_profiles(bikes_dict,queues,standstill):
+    decel = {}
+    for q in queues.keys():
+        for id in queues[q].keys():
+            #decel_start = ...
+            decel_end = find_decel_end(bikes_dict[id]['time'],standstill[id][0])
+            decel[id] = {}
+            #...
+    return decel
