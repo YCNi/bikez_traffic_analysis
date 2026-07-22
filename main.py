@@ -11,7 +11,7 @@ from read_data import read_data
 from visualization import plot_2D, plot_2D_movement, plot_2D_segment, plot_2D_segment_in_bike_lane, plot_2D_individual, plot_pos_lon, plot_pos_lon_cycles, plot_pos_lon_standstill
 from filter import filter_in_bike_lane, filter_in_segment
 from detection_functions import detect_standstill, find_cycles, find_passhw_thres, manual_clean_cycles
-from features import compute_headways, compute_max_speed, plot_histogram, plot_log_survival, plot_pdf, smooth_speed_lon, find_queues, compute_jam_den, compute_sat_flow
+from features import compute_headways, compute_max_speed, plot_histogram, plot_log_survival, plot_pdf, smooth_speed_lon, find_queues, compute_jam_den, compute_sat_flow, get_decel_profiles, get_accel_profiles
 
 #%%
 location = 13
@@ -80,6 +80,7 @@ print(mean(max_speed.values()))
 plot_histogram(list(max_speed.values()), bin_size=0.25)
 
 #%%
+bikes_lane_dict = smooth_speed_lon(bikes_lane_dict, window_size=10)
 queues = find_queues(bikes_lane_dict,cycles,standstill,dist_thres=5)
 
 #%%
@@ -89,4 +90,7 @@ print('jam density per meter width',jam_den,'/km/m')
 sat_flow = compute_sat_flow(queues,pass_time_dict,lane_width,pass_hw_thres)
 print('saturation flow per meter width',sat_flow,'/h/m')
 
-# %%
+#%%
+d_speed_thres = 0.1
+dec_profiles = get_decel_profiles(bikes_lane_dict,queues,standstill,d_speed_thres,window_size=10)
+acc_profiles = get_accel_profiles(bikes_lane_dict,queues,standstill,d_speed_thres,window_size=10)

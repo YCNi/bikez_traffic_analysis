@@ -103,6 +103,7 @@ def detect_standstill(bikes_dict,stop_line,max_queue_length,time_thres,fluc_thre
         if len(standstill_periods) == 1:
             standstill[id] = standstill_periods[0]
         elif len(standstill_periods) > 1:
+            # how to include standstills at different times
             for i in range(len(standstill_periods)-1):
                 if standstill_periods[i+1][0] - standstill_periods[i][1] <= dist_thres:
                     ps = standstill_periods[i][0]

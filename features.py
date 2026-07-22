@@ -172,10 +172,14 @@ def overlaps(a, b):
 
 def find_queues(bikes_dict,cycles,standstill,dist_thres):
     queues = {}
+    queueing_veh = []
+    # what if they standstill more than once (oversaturated)
     for i in range(len(cycles)-1):
         cycle_start_end = (cycles[i], cycles[i+1])
         queue_pos = {}
         for id in bikes_dict.keys():
+            if (id in queueing_veh) == True:
+                continue
             if standstill[id] is None:
                 continue
             if overlaps(standstill[id], cycle_start_end) == True:
@@ -195,7 +199,18 @@ def find_queues(bikes_dict,cycles,standstill,dist_thres):
         for id, pos in it:
             if pos >= current_pos - dist_thres:
                 queues[cycles[i]][id] = pos
+                queueing_veh.append(id)
                 current_pos = pos
+                # remove first remaining standstill from the vehicle
+        # continue to find vehicles from the last queueing one by checking if standstill overlaps and within dist_thres
+        #for id in bikes_dict.keys():
+            #if (id in queueing_veh) == True:
+                #continue
+            #if standstill[id] is None:
+                #continue
+            #...
+            # remove first remaining standstill from the vehicle
+        #...
     delete_queues = []
     for i in range(len(queues)-1):
         this_key = list(queues.keys())[i]
@@ -251,14 +266,28 @@ def find_accel_start(times,standstill_end):
             break
     return index
 
-def get_accel_profiles(bikes_dict,queues,standstill):
+def find_accel_end(speed,start,thres,window_size=10):
+    end_index = None
+    for i in range(start,len(speed)-window_size):
+        if i + window_size >= len(speed) - 1:
+            break
+        next_d_speed = speed[i+1] - speed[i]
+        window_d_speed = speed[i+window_size] - speed[i]
+        if next_d_speed < 0 and window_d_speed < thres:
+            end_index = i
+            break
+    return end_index
+
+def get_accel_profiles(bikes_dict,queues,standstill,d_speed_thres,window_size=10):
     accel = {}
     for q in queues.keys():
         for id in queues[q].keys():
             accel_start = find_accel_start(bikes_dict[id]['time'],standstill[id][1])
-            #accel_end = ...
-            accel[id] = {}
-            #...
+            accel_end = find_accel_end(bikes_dict[id]['smooth_speed_lon'],accel_start,d_speed_thres,window_size)
+            if accel_end is not None:
+                accel[id] = {bikes_dict[id]['time'][i]: bikes_dict[id]['acc_lon'][i] for i in range(accel_start,accel_end+1)}
+            else:
+                accel[id] = None
     return accel
 
 def find_decel_end(times,standstill_start):
@@ -269,12 +298,26 @@ def find_decel_end(times,standstill_start):
             break
     return index
 
-def get_decel_profiles(bikes_dict,queues,standstill):
+def find_decel_start(speed,end,thres,window_size=10):
+    start_index = None
+    for i in range(end+1-window_size):
+        if i + window_size >= end:
+            break
+        next_d_speed = speed[i+1] - speed[i]
+        window_d_speed = speed[i+window_size] - speed[i]
+        if next_d_speed < 0 and window_d_speed < -1 * thres:
+            start_index = i
+            break
+    return start_index
+
+def get_decel_profiles(bikes_dict,queues,standstill,d_speed_thres,window_size=10):
     decel = {}
     for q in queues.keys():
         for id in queues[q].keys():
-            #decel_start = ...
             decel_end = find_decel_end(bikes_dict[id]['time'],standstill[id][0])
-            decel[id] = {}
-            #...
+            decel_start = find_decel_start(bikes_dict[id]['smooth_speed_lon'],decel_end,d_speed_thres,window_size)
+            if decel_start is not None:
+                decel[id] = {bikes_dict[id]['time'][i]: bikes_dict[id]['acc_lon'][i] for i in range(decel_start,decel_end+1)}
+            else:
+                decel[id] = None
     return decel
