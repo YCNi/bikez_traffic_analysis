@@ -1,17 +1,25 @@
 
 from matplotlib import pyplot as plt
 
+def plot_2D_raw(bikes):
+    for id in bikes.keys():
+        plt.scatter(bikes[id].x_list, bikes[id].y_list, c='b', s=2)
+    plt.xlabel('X_2056 (m)')
+    plt.ylabel('Y_2056 (m)')
+    #plt.title('2D Visualization of Bikes')
+    plt.show()
+
 def plot_2D(bikes):
     for id in bikes.keys():
         colors = []
         for i in range(len(bikes[id].in_bike_lane)):
             if bikes[id].in_bike_lane[i] == 1:
-                colors.append('b')
-            elif bikes[id].in_bike_lane[i] == 0:
                 colors.append('r')
+            elif bikes[id].in_bike_lane[i] == 0:
+                colors.append('b')
             else:
                 colors.append('y')
-        plt.scatter(bikes[id].x_list, bikes[id].y_list, c=colors)
+        plt.scatter(bikes[id].x_list, bikes[id].y_list, c=colors, s=2)
     plt.xlabel('X_2056 (m)')
     plt.ylabel('Y_2056 (m)')
     #plt.title('2D Visualization of Bikes')
@@ -23,9 +31,9 @@ def plot_2D_movement(bikes,movement):
             colors = []
             for i in range(len(bikes[id].in_bike_lane)):
                 if bikes[id].in_bike_lane[i] == 1:
-                    colors.append('b')
-                elif bikes[id].in_bike_lane[i] == 0:
                     colors.append('r')
+                elif bikes[id].in_bike_lane[i] == 0:
+                    colors.append('b')
                 else:
                     colors.append('y')
             plt.scatter(bikes[id].x_list, bikes[id].y_list, c=colors)
@@ -48,9 +56,9 @@ def plot_2D_segment(bikes,segment):
         colors = []
         for i in range(len(bikes_in_segment[id]['in_bike_lane'])):
             if bikes_in_segment[id]['in_bike_lane'][i] == 1:
-                colors.append('b')
-            elif bikes_in_segment[id]['in_bike_lane'][i] == 0:
                 colors.append('r')
+            elif bikes_in_segment[id]['in_bike_lane'][i] == 0:
+                colors.append('b')
             else:
                 colors.append('y')
         plt.scatter(bikes_in_segment[id]['x_list'], bikes_in_segment[id]['y_list'], c=colors)
@@ -73,9 +81,9 @@ def plot_2D_segment_in_bike_lane(bikes,segment):
         colors = []
         for i in range(len(bikes_in_segment[id]['in_bike_lane'])):
             if bikes_in_segment[id]['in_bike_lane'][i] == 1:
-                colors.append('b')
-            elif bikes_in_segment[id]['in_bike_lane'][i] == 0:
                 colors.append('r')
+            elif bikes_in_segment[id]['in_bike_lane'][i] == 0:
+                colors.append('b')
             else:
                 colors.append('y')
         plt.scatter(bikes_in_segment[id]['x_list'], bikes_in_segment[id]['y_list'], c=colors)
@@ -88,9 +96,9 @@ def plot_2D_individual(bikes, id):
     colors = []
     for i in range(len(bikes[id].in_bike_lane)):
         if bikes[id].in_bike_lane[i] == 1:
-            colors.append('b')
-        elif bikes[id].in_bike_lane[i] == 0:
             colors.append('r')
+        elif bikes[id].in_bike_lane[i] == 0:
+            colors.append('b')
         else:
             colors.append('y')
     plt.scatter(bikes[id].x_list, bikes[id].y_list, c=colors)
@@ -117,7 +125,7 @@ def plot_pos_lon_standstill(bikes_dict, stop_line, standstill):
         for i in range(len(bikes_dict[id]['pos_lon'])):
             if standstill[id] is not None:
                 if bikes_dict[id]['time'][i] >= standstill[id][0] and bikes_dict[id]['time'][i] <= standstill[id][1]:
-                    colors.append('y')
+                    colors.append('r')
                 else:
                     colors.append('b')
             else:
@@ -139,7 +147,7 @@ def plot_pos_lon_cycles(bikes_dict, stop_line, standstill, cycles):
         for i in range(len(bikes_dict[id]['pos_lon'])):
             if standstill[id] is not None:
                 if bikes_dict[id]['time'][i] >= standstill[id][0] and bikes_dict[id]['time'][i] <= standstill[id][1]:
-                    colors.append('y')
+                    colors.append('r')
                 else:
                     colors.append('b')
             else:
@@ -155,3 +163,41 @@ def plot_pos_lon_cycles(bikes_dict, stop_line, standstill, cycles):
     #plt.ylim([50, 220])
     #plt.title('Position along the segment with cycles and standstill periods')
     plt.show()
+
+def plot_pos_lon_acc_dec(bikes_dict, stop_line, standstill, cycles, accel, decel, x_min, x_max, y_min, y_max):
+    plt.figure(figsize=(16, 10))
+    for id in bikes_dict.keys():
+        colors = ['b' for i in range(len(bikes_dict[id]['pos_lon']))]
+        if (id in decel) == True:
+            if decel[id] is not None:
+                decel_start = list(decel[id].keys())[0]
+                decel_end = list(decel[id].keys())[-1]
+        if (id in accel) == True:
+            if accel[id] is not None:
+                accel_start = list(accel[id].keys())[0]
+                accel_end = list(accel[id].keys())[-1]
+        for i in range(len(bikes_dict[id]['pos_lon'])):
+            if (id in decel) == True:
+                if decel[id] is not None:
+                    if bikes_dict[id]['time'][i] >= decel_start and bikes_dict[id]['time'][i] <= decel_end:
+                        colors[i] = 'y'
+            if standstill[id] is not None:
+                if bikes_dict[id]['time'][i] >= standstill[id][0] and bikes_dict[id]['time'][i] <= standstill[id][1]:
+                    colors[i] = 'r'
+            if (id in accel) == True:
+                if accel[id] is not None:
+                    if bikes_dict[id]['time'][i] >= accel_start and bikes_dict[id]['time'][i] <= accel_end:
+                        colors[i] = 'g'
+        plt.scatter(bikes_dict[id]['time'], bikes_dict[id]['pos_lon'], c=colors, s=5)
+        plt.annotate(id, (bikes_dict[id]['time'][0], bikes_dict[id]['pos_lon'][0]), textcoords="offset points", xytext=(0,10), ha='center', fontsize=8)
+    plt.axhline(y=stop_line, color='k', linestyle='-', linewidth=2)
+    #for i in range(len(cycles)):
+        #plt.axvline(x=cycles[i], color='r', linestyle='--')
+    plt.xlabel('Time (s)',fontsize=25)
+    plt.ylabel('Longitudinal position (m)',fontsize=25)
+    plt.xlim([x_min, x_max])
+    plt.ylim([y_min, y_max])
+    #plt.title('Position along the segment with cycles and standstill periods')
+    plt.show()
+
+

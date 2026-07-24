@@ -56,7 +56,7 @@ def compute_headways(bikes_dict,dist_thres,standstill):
                 headway[id,ego_time] = (leader, hw)
     return headway
 
-def plot_log_survival(values, max_value, bin_size, hw_thres=5):
+def plot_headway_log_survival(values, max_value, bin_size, hw_thres=5):
 
     values = np.asarray(values)
 
@@ -85,13 +85,13 @@ def plot_log_survival(values, max_value, bin_size, hw_thres=5):
     plt.figure(figsize=(6,4))
     plt.plot(x, np.log10(survival), marker='o')
     plt.vlines(hw_thres, ymin=np.nanmin(np.log10(survival)), ymax=np.nanmax(np.log10(survival)), colors='r', linestyles='dashed', label=f'Headway Threshold = {hw_thres}s')
-    plt.xlabel("Value")
+    plt.xlabel("Headway (s)")
     plt.ylabel(r"$\log_{10}(1-\mathrm{CDF})$")
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
     plt.show()
 
-def plot_pdf(values, max_value, bin_size):
+def plot_headway_pdf(values, max_value, bin_size):
 
     values = np.asarray(values)
 
@@ -110,13 +110,13 @@ def plot_pdf(values, max_value, bin_size):
     # Plot
     plt.figure(figsize=(6, 4))
     plt.plot(x, pdf, marker='o', lw=1.5)
-    plt.xlabel("Value")
+    plt.xlabel("Headway (s)")
     plt.ylabel("Probability Density")
     plt.grid(alpha=0.3)
     plt.tight_layout()
     plt.show()
 
-def plot_histogram(values, bin_size):
+def plot_speed_histogram(values, bin_size):
     values = np.asarray(values)
     max_value = np.max(values)
 
@@ -132,7 +132,7 @@ def plot_histogram(values, bin_size):
     # Plot
     plt.figure(figsize=(6, 4))
     plt.bar(x, counts, width=bin_size, edgecolor='black', alpha=0.7)
-    plt.xlabel("Value")
+    plt.xlabel("Speed (m/s)")
     plt.ylabel("Count")
     plt.grid(alpha=0.3)
     plt.tight_layout()
@@ -259,7 +259,7 @@ def compute_sat_flow(queues,pass_time_dict,lane_width,thres):
     return sat_flow_m
 
 def find_accel_start(times,standstill_end):
-    index = 0
+    index = None
     for i in range(len(times)):
         if times[i] > standstill_end:
             index = i
@@ -268,14 +268,17 @@ def find_accel_start(times,standstill_end):
 
 def find_accel_end(speed,start,thres,window_size=10):
     end_index = None
-    for i in range(start,len(speed)-window_size):
-        if i + window_size >= len(speed) - 1:
-            break
-        next_d_speed = speed[i+1] - speed[i]
-        window_d_speed = speed[i+window_size] - speed[i]
-        if next_d_speed < 0 and window_d_speed < thres:
-            end_index = i
-            break
+    if start is None:
+        return end_index
+    if start + window_size < len(speed):
+        for i in range(start,len(speed)-window_size):
+            if i + window_size >= len(speed) - 1:
+                break
+            next_d_speed = speed[i+1] - speed[i]
+            window_d_speed = speed[i+window_size] - speed[i]
+            if next_d_speed < 0 and window_d_speed < thres:
+                end_index = i
+                break
     return end_index
 
 def get_accel_profiles(bikes_dict,queues,standstill,d_speed_thres,window_size=10):
@@ -284,14 +287,14 @@ def get_accel_profiles(bikes_dict,queues,standstill,d_speed_thres,window_size=10
         for id in queues[q].keys():
             accel_start = find_accel_start(bikes_dict[id]['time'],standstill[id][1])
             accel_end = find_accel_end(bikes_dict[id]['smooth_speed_lon'],accel_start,d_speed_thres,window_size)
-            if accel_end is not None:
+            if accel_start is not None and accel_end is not None:
                 accel[id] = {bikes_dict[id]['time'][i]: bikes_dict[id]['acc_lon'][i] for i in range(accel_start,accel_end+1)}
             else:
                 accel[id] = None
     return accel
 
 def find_decel_end(times,standstill_start):
-    index = 0
+    index = None
     for i in range(len(times)):
         if times[i] > standstill_start:
             index = i
@@ -300,14 +303,21 @@ def find_decel_end(times,standstill_start):
 
 def find_decel_start(speed,end,thres,window_size=10):
     start_index = None
-    for i in range(end+1-window_size):
-        if i + window_size >= end:
-            break
-        next_d_speed = speed[i+1] - speed[i]
-        window_d_speed = speed[i+window_size] - speed[i]
-        if next_d_speed < 0 and window_d_speed < -1 * thres:
-            start_index = i
-            break
+    if end is None:
+        return start_index
+    if end+1-window_size > 0:
+        max_speed = max(speed[0:end+1-window_size])
+        start_index = list(speed).index(max_speed)
+    #for i in range(end+1-window_size):
+        #if speed[i] <= 0:
+            #continue
+        #if i + window_size >= end:
+            #break
+        #next_d_speed = speed[i+1] - speed[i]
+        #window_d_speed = speed[i+window_size] - speed[i]
+        #if next_d_speed < 0 and window_d_speed < -1 * thres:
+            #start_index = i
+            #break
     return start_index
 
 def get_decel_profiles(bikes_dict,queues,standstill,d_speed_thres,window_size=10):
@@ -316,7 +326,7 @@ def get_decel_profiles(bikes_dict,queues,standstill,d_speed_thres,window_size=10
         for id in queues[q].keys():
             decel_end = find_decel_end(bikes_dict[id]['time'],standstill[id][0])
             decel_start = find_decel_start(bikes_dict[id]['smooth_speed_lon'],decel_end,d_speed_thres,window_size)
-            if decel_start is not None:
+            if decel_start is not None and decel_end is not None:
                 decel[id] = {bikes_dict[id]['time'][i]: bikes_dict[id]['acc_lon'][i] for i in range(decel_start,decel_end+1)}
             else:
                 decel[id] = None
