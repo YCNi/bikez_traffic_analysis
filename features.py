@@ -2,7 +2,7 @@
 import numpy as np
 from statistics import mean
 import matplotlib.pyplot as plt
-from detection_functions import find_pass_time, find_reverse
+from detection_functions import find_pass_time
 
 def lateral_overlap(ego,leader):
     width = 0.8
@@ -17,9 +17,8 @@ def lateral_overlap(ego,leader):
         else:
             return False
 
-def compute_headways(bikes_dict,dist_thres,standstill):
+def compute_headways(bikes_dict,dist_thres,standstill,reverse_bikes):
     headway = {}
-    reverse_bikes = find_reverse(bikes_dict)
     for id in bikes_dict.keys():
         if id in reverse_bikes:
             continue
@@ -145,9 +144,8 @@ def smooth_speed_lon(bikes_dict, window_size=10):
         bikes_dict[id]['smooth_speed_lon'] = smoothed_speed.tolist()
     return bikes_dict
 
-def compute_max_speed(bikes_dict,headway,hw_thres,standstill):
+def compute_max_speed(bikes_dict,headway,hw_thres,standstill,reverse_bikes):
     max_speed = {}
-    reverse_bikes = find_reverse(bikes_dict)
     for id in bikes_dict.keys():
         if id in reverse_bikes:
             continue
@@ -331,3 +329,47 @@ def get_decel_profiles(bikes_dict,queues,standstill,d_speed_thres,window_size=10
             else:
                 decel[id] = None
     return decel
+
+def plot_acceleration_histogram(values, bin_size):
+    values = np.asarray(values)
+    max_value = np.max(values)
+
+    # Define bins
+    bins = np.arange(0, max(max_value + bin_size , 3.0), bin_size)
+
+    # Compute histogram
+    counts, edges = np.histogram(values, bins=bins)
+
+    # Bin centers
+    x = (edges[:-1] + edges[1:]) / 2
+
+    # Plot
+    plt.figure(figsize=(6, 4))
+    plt.bar(x, counts, width=bin_size, facecolor='green', edgecolor='black', alpha=0.7)
+    plt.xlabel("Acceleration (m/s2)")
+    plt.ylabel("Count")
+    plt.grid(alpha=0.3)
+    plt.tight_layout()
+    plt.show()
+
+def plot_deceleration_histogram(values, bin_size):
+    values = np.asarray(values)
+    min_value = np.min(values)
+
+    # Define bins
+    bins = np.arange(min(min_value - bin_size , -3.0), 0, bin_size)
+
+    # Compute histogram
+    counts, edges = np.histogram(values, bins=bins)
+
+    # Bin centers
+    x = (edges[:-1] + edges[1:]) / 2
+
+    # Plot
+    plt.figure(figsize=(6, 4))
+    plt.bar(x, counts, width=bin_size, facecolor='red', edgecolor='black', alpha=0.7)
+    plt.xlabel("Deceleration (m/s2)")
+    plt.ylabel("Count")
+    plt.grid(alpha=0.3)
+    plt.tight_layout()
+    plt.show()

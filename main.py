@@ -10,8 +10,8 @@ from matplotlib import pyplot as plt
 from read_data import read_data
 from visualization import plot_2D, plot_2D_raw, plot_2D_movement, plot_2D_segment, plot_2D_segment_in_bike_lane, plot_2D_individual, plot_pos_lon, plot_pos_lon_cycles, plot_pos_lon_standstill, plot_pos_lon_acc_dec
 from filter import filter_in_bike_lane, filter_in_segment
-from detection_functions import detect_standstill, find_cycles, find_passhw_thres, manual_clean_cycles
-from features import compute_headways, compute_max_speed, plot_speed_histogram, plot_headway_log_survival, plot_headway_pdf, smooth_speed_lon, find_queues, compute_jam_den, compute_sat_flow, get_decel_profiles, get_accel_profiles
+from detection_functions import detect_standstill, find_cycles, find_passhw_thres, find_reverse, manual_clean_cycles
+from features import compute_headways, compute_max_speed, plot_acceleration_histogram, plot_deceleration_histogram, plot_speed_histogram, plot_headway_log_survival, plot_headway_pdf, smooth_speed_lon, find_queues, compute_jam_den, compute_sat_flow, get_decel_profiles, get_accel_profiles
 
 #%%
 location = 13
@@ -45,6 +45,9 @@ bikes_segment_dict = filter_in_segment(bikes, segments[0])
 #plot_pos_lon(bikes_segment_dict)
 
 #%%
+reverse_bikes = find_reverse(bikes_segment_dict)
+
+#%%
 stop_line = 190
 standstill = detect_standstill(bikes_segment_dict, stop_line, max_queue_length=60, time_thres=2, fluc_thres=0.3, dist_thres=2)
 #plot_pos_lon_standstill(bikes_segment_dict, stop_line, standstill)
@@ -61,7 +64,8 @@ bikes_lane_dict = filter_in_bike_lane(bikes_segment_dict)
 #plot_pos_lon_cycles(bikes_lane_dict, stop_line, standstill, cycles)
 
 #%%
-headway = compute_headways(bikes_segment_dict, dist_thres=25, standstill=standstill)
+dist_thres = 25
+headway = compute_headways(bikes_segment_dict, dist_thres, standstill,reverse_bikes)
 
 #%%
 headways = [hw[1] for hw in headway.values()]
@@ -80,7 +84,7 @@ plot_headway_pdf(filtered_headways, hw_thres, bin_size=0.1)
 
 #%%
 bikes_segment_dict = smooth_speed_lon(bikes_segment_dict, window_size=10)
-max_speed = compute_max_speed(bikes_segment_dict, headway, hw_thres, standstill)
+max_speed = compute_max_speed(bikes_segment_dict, headway, hw_thres, standstill,reverse_bikes)
 print(mean(max_speed.values()))
 plot_speed_histogram(list(max_speed.values()), bin_size=0.25)
 
@@ -102,5 +106,12 @@ acc_profiles = get_accel_profiles(bikes_lane_dict,queues,standstill,d_speed_thre
 
 #%%
 plot_pos_lon_acc_dec(bikes_lane_dict, stop_line, standstill, cycles, acc_profiles, dec_profiles, x_min=0, x_max=1400, y_min=80, y_max=195)
+
+#%%
+dec_values = [dec_profiles[id][t] for id in dec_profiles.keys() if dec_profiles[id] is not None for t in dec_profiles[id].keys()]
+acc_values = [acc_profiles[id][t] for id in acc_profiles.keys() if acc_profiles[id] is not None for t in acc_profiles[id].keys()]
+
+plot_deceleration_histogram(dec_values,0.1)
+plot_acceleration_histogram(acc_values,0.1)
 
 #%%
