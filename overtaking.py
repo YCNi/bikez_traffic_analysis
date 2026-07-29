@@ -69,7 +69,18 @@ def remove_standstill(overtakes, standstill):
     return filtered_overtakes
 
 def remove_negative_speed(bikes_dict,overtakes):
-    ...
+    filtered_overtakes = []
+    for overtake in overtakes:
+        ot = overtake['time']
+        taker = overtake['overtaker']
+        taken = overtake['overtaken']
+        ot_taken_index = min(range(len(bikes_dict[taken]['time'])), key=lambda i: abs(bikes_dict[taken]['time'][i]-ot))
+        ot_taker_index = min(range(len(bikes_dict[taker]['time'])), key=lambda i: abs(bikes_dict[taker]['time'][i]-ot))
+        if bikes_dict[taker]['speed_lon'][ot_taker_index] < 0 or bikes_dict[taken]['speed_lon'][ot_taken_index] < 0:
+            continue
+        else:
+            filtered_overtakes.append(overtake)
+    return filtered_overtakes
 
 def find_start_overtakes(bikes_dict,overtake,dist_thres,window_size,rolling_window_size):
     ot = overtake['time']
@@ -168,6 +179,7 @@ def find_overtakings(bikes_dict,reverse_bikes,standstill):
     crossings = find_crossings(bikes_dict,reverse_bikes)
     overtakes = filter_overtakes(crossings)
     filtered_overtakes = remove_standstill(overtakes, standstill)
+    filtered_overtakes = remove_negative_speed(bikes_dict,filtered_overtakes)
     processed_overtakes = {}
     for i in range(len(filtered_overtakes)):
         dir, start_index, end_index = find_start_overtakes(bikes_dict,filtered_overtakes[i],0.125,10,3)

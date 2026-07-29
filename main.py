@@ -123,11 +123,13 @@ plot_acceleration_histogram(acc_values,0.1)
 #%%
 # analyze overtakings, but better only applied to uninterrupted segments
 overtakings = find_overtakings(bikes_segment_dict,reverse_bikes,standstill)
-plot_lon_pos_overtaking(bikes_segment_dict,overtakings,75,100,75,100)
 
 #%%
-tid = 19
+plot_lon_pos_overtaking(bikes_segment_dict,overtakings,75,120,75,195)
+
+#%%
+tid = 22
 plot_overtake_behavior(bikes_segment_dict,tid,overtakings[tid][0])
 
 #%%
-#lat_acc = analyze_lat_acc(bikes_lane_dict,overtakings)
+lat_acc = analyze_lat_acc(bikes_segment_dict,overtakings)
