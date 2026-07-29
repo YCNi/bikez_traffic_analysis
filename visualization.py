@@ -164,7 +164,7 @@ def plot_pos_lon_cycles(bikes_dict, stop_line, standstill, cycles):
     #plt.title('Position along the segment with cycles and standstill periods')
     plt.show()
 
-def plot_pos_lon_acc_dec(bikes_dict, stop_line, standstill, cycles, accel, decel, x_min, x_max, y_min, y_max):
+def plot_pos_lon_acc_dec(bikes_dict, stop_line, standstill, accel, decel, x_min, x_max, y_min, y_max):
     plt.figure(figsize=(16, 10))
     for id in bikes_dict.keys():
         colors = ['b' for i in range(len(bikes_dict[id]['pos_lon']))]
@@ -197,7 +197,43 @@ def plot_pos_lon_acc_dec(bikes_dict, stop_line, standstill, cycles, accel, decel
     plt.ylabel('Longitudinal position (m)',fontsize=25)
     plt.xlim([x_min, x_max])
     plt.ylim([y_min, y_max])
-    #plt.title('Position along the segment with cycles and standstill periods')
+    #plt.title('Position along the segment with standstill, acceleration, and deceleration periods')
     plt.show()
 
+def plot_lon_pos_overtaking(bikes_dict,overtakes,time_min,time_max,lon_pos_min,lon_pos_max):
+    plt.figure(figsize=(16, 10))
+    for id in bikes_dict.keys():
+        colors = ['b' for i in range(len(bikes_dict[id]['pos_lon']))]
+        if (id in overtakes) == True:
+            for i in range(len(overtakes[id])):
+                start_index = overtakes[id][i][1]
+                end_index = overtakes[id][i][2]
+                colors[start_index:end_index+1] = ['r' for j in range(start_index,end_index+1)]
+        plt.scatter(bikes_dict[id]['time'], bikes_dict[id]['pos_lon'], c=colors, s=2)
+        plt.annotate(id, (bikes_dict[id]['time'][0], bikes_dict[id]['pos_lon'][0]), textcoords="offset points", xytext=(0,10), ha='center', fontsize=8)
+    plt.xlabel('Time (s)')
+    plt.ylabel('Longitudinal position (m)')
+    plt.xlim([time_min,time_max])
+    plt.ylim([lon_pos_min,lon_pos_max])
+    #plt.title('Position along the segment with overtakings marked')
+    plt.show()
 
+def plot_overtake_behavior(bikes_dict,id,overtake_behavior):
+    plt.figure(figsize=(16, 6))
+    for overtaken in overtake_behavior[3]:
+        plt.plot(bikes_dict[overtaken]['smooth_pos_lon'],bikes_dict[overtaken]['smooth_pos_lat'],c='b')
+        plt.annotate(overtaken,(bikes_dict[overtaken]['smooth_pos_lon'][0],bikes_dict[overtaken]['smooth_pos_lat'][0]))
+    plt.plot(bikes_dict[id]['smooth_pos_lon'],bikes_dict[id]['smooth_pos_lat'],c='r')
+    plt.annotate(id,(bikes_dict[id]['smooth_pos_lon'][0],bikes_dict[id]['smooth_pos_lat'][0]))
+    start_index = overtake_behavior[1]
+    end_index = overtake_behavior[2]
+    start_pos_lon = bikes_dict[id]['smooth_pos_lon'][start_index]
+    end_pos_lon = bikes_dict[id]['smooth_pos_lon'][end_index]
+    plt.axvline(x=start_pos_lon,c='y',linestyle='--')
+    plt.axvline(x=end_pos_lon,c='y',linestyle='--')
+    plt.xlabel('longitudinal position (m)')
+    plt.ylabel('lateral position (m)')
+    #plt.xlim([0, 1400])
+    #plt.ylim([50, 220])
+    #plt.title('Lane-based positions of overtaker and overtaken(s)')
+    plt.show()

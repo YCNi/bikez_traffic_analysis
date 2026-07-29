@@ -8,10 +8,11 @@ from matplotlib import pyplot as plt
 
 #%%
 from read_data import read_data
-from visualization import plot_2D, plot_2D_raw, plot_2D_movement, plot_2D_segment, plot_2D_segment_in_bike_lane, plot_2D_individual, plot_pos_lon, plot_pos_lon_cycles, plot_pos_lon_standstill, plot_pos_lon_acc_dec
+from visualization import plot_2D, plot_2D_raw, plot_2D_movement, plot_2D_segment, plot_2D_segment_in_bike_lane, plot_2D_individual, plot_pos_lon, plot_pos_lon_cycles, plot_pos_lon_standstill, plot_pos_lon_acc_dec, plot_lon_pos_overtaking, plot_overtake_behavior
 from filter import filter_in_bike_lane, filter_in_segment
 from detection_functions import detect_standstill, find_cycles, find_passhw_thres, find_reverse, manual_clean_cycles
-from features import compute_headways, compute_max_speed, plot_acceleration_histogram, plot_deceleration_histogram, plot_speed_histogram, plot_headway_log_survival, plot_headway_pdf, smooth_speed_lon, find_queues, compute_jam_den, compute_sat_flow, get_decel_profiles, get_accel_profiles
+from features import compute_headways, compute_max_speed, plot_acceleration_histogram, plot_deceleration_histogram, plot_speed_histogram, plot_headway_log_survival, plot_headway_pdf, smooth_pos_speed, find_queues, compute_jam_den, compute_sat_flow, get_decel_profiles, get_accel_profiles
+from overtaking import find_overtakings, analyze_lat_acc
 
 #%%
 location = 13
@@ -38,19 +39,26 @@ plot_2D(bikes)
 #plot_2D_movement(bikes, movements[0])
 #plot_2D_segment(bikes, segments[0])
 #plot_2D_segment_in_bike_lane(bikes, segments[0])
-#plot_2D_individual(bikes, list(bikes.keys())[0])
 
 #%%
-bikes_segment_dict = filter_in_segment(bikes, segments[0])
+plot_2D_individual(bikes, 38)
+
+#%%
+invert = False
+segment = segments[0]
+bikes_segment_dict = filter_in_segment(bikes,segment,invert)
 #plot_pos_lon(bikes_segment_dict)
 
 #%%
 reverse_bikes = find_reverse(bikes_segment_dict)
 
 #%%
+bikes_segment_dict = smooth_pos_speed(bikes_segment_dict, window_size=10)
+
+#%%
 stop_line = 190
 standstill = detect_standstill(bikes_segment_dict, stop_line, max_queue_length=60, time_thres=2, fluc_thres=0.3, dist_thres=2)
-#plot_pos_lon_standstill(bikes_segment_dict, stop_line, standstill)
+plot_pos_lon_standstill(bikes_segment_dict, stop_line, standstill)
 
 #%%
 pass_time_dict, pass_hw = find_passhw_thres(bikes_segment_dict, stop_line, standstill, plot=False)
@@ -83,13 +91,11 @@ print(mean(filtered_headways))
 plot_headway_pdf(filtered_headways, hw_thres, bin_size=0.1)
 
 #%%
-bikes_segment_dict = smooth_speed_lon(bikes_segment_dict, window_size=10)
 max_speed = compute_max_speed(bikes_segment_dict, headway, hw_thres, standstill,reverse_bikes)
 print(mean(max_speed.values()))
 plot_speed_histogram(list(max_speed.values()), bin_size=0.25)
 
 #%%
-bikes_lane_dict = smooth_speed_lon(bikes_lane_dict, window_size=10)
 queues = find_queues(bikes_lane_dict,cycles,standstill,dist_thres=5)
 
 #%%
@@ -115,3 +121,13 @@ plot_deceleration_histogram(dec_values,0.1)
 plot_acceleration_histogram(acc_values,0.1)
 
 #%%
+# analyze overtakings, but better only applied to uninterrupted segments
+overtakings = find_overtakings(bikes_segment_dict,reverse_bikes,standstill)
+plot_lon_pos_overtaking(bikes_segment_dict,overtakings,75,100,75,100)
+
+#%%
+tid = 19
+plot_overtake_behavior(bikes_segment_dict,tid,overtakings[tid][0])
+
+#%%
+#lat_acc = analyze_lat_acc(bikes_lane_dict,overtakings)

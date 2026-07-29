@@ -24,7 +24,7 @@ def compute_headways(bikes_dict,dist_thres,standstill,reverse_bikes):
             continue
         for i in range(len(bikes_dict[id]['time'])):
             ego_time = bikes_dict[id]['time'][i]
-            if bikes_dict[id]['speed_lon'][i] <= 0:
+            if bikes_dict[id]['smooth_speed_lon'][i] <= 0:
                 continue
             if standstill[id] is not None:
                 if ego_time > standstill[id][0] and ego_time < standstill[id][1]:
@@ -38,10 +38,10 @@ def compute_headways(bikes_dict,dist_thres,standstill,reverse_bikes):
                     continue
                 if ego_time in bikes_dict[other_id]['time']:
                     time_index = bikes_dict[other_id]['time'].index(ego_time)
-                    other_lon_pos = bikes_dict[other_id]['pos_lon'][time_index]
-                    spacing = other_lon_pos - bikes_dict[id]['pos_lon'][i]
+                    other_lon_pos = bikes_dict[other_id]['smooth_pos_lon'][time_index]
+                    spacing = other_lon_pos - bikes_dict[id]['smooth_pos_lon'][i]
                     if spacing > 0 and spacing <= dist_thres:
-                        if lateral_overlap(bikes_dict[id]['pos_lat'][i],bikes_dict[other_id]['pos_lat'][time_index]):
+                        if lateral_overlap(bikes_dict[id]['smooth_pos_lat'][i],bikes_dict[other_id]['smooth_pos_lat'][time_index]):
                             if leader is None or spacing < min_spacing:
                                 min_spacing = spacing
                                 leader = other_id
@@ -51,7 +51,7 @@ def compute_headways(bikes_dict,dist_thres,standstill,reverse_bikes):
                 if standstill[leader] is not None:
                     if ego_time > standstill[leader][0] and ego_time < standstill[leader][1]:
                         continue
-                hw = min_spacing / bikes_dict[id]['speed_lon'][i]
+                hw = min_spacing / bikes_dict[id]['smooth_speed_lon'][i]
                 headway[id,ego_time] = (leader, hw)
     return headway
 
@@ -137,11 +137,28 @@ def plot_speed_histogram(values, bin_size):
     plt.tight_layout()
     plt.show()
 
-def smooth_speed_lon(bikes_dict, window_size=10):
+def smooth(a_list, window_size):
+    smooth_list = []
+    for i in range(len(a_list)):
+        if i < window_size / 2:
+            smooth_list.append(a_list[i])
+        elif i > len(a_list) - window_size / 2 - 1:
+            smooth_list.append(a_list[i])
+        else:
+            smooth_list.append(mean([a_list[j] for j in range(int(i-window_size/2),int(i+window_size/2+1))]))
+    return smooth_list
+
+def smooth_pos_speed(bikes_dict, window_size=10):
     for id in bikes_dict.keys():
-        speed_lon = np.array(bikes_dict[id]['speed_lon'])
-        smoothed_speed = np.convolve(speed_lon, np.ones(window_size)/window_size, mode='same')
-        bikes_dict[id]['smooth_speed_lon'] = smoothed_speed.tolist()
+        bikes_dict[id]['smooth_pos_lon'] = bikes_dict[id]['pos_lon']
+        bikes_dict[id]['smooth_pos_lat'] = bikes_dict[id]['pos_lat']
+        bikes_dict[id]['smooth_speed_lon'] = bikes_dict[id]['speed_lon']
+        bikes_dict[id]['smooth_speed_lat'] = bikes_dict[id]['speed_lat']
+        if len(bikes_dict[id]['time']) >= window_size:
+            bikes_dict[id]['smooth_pos_lon'] = smooth(bikes_dict[id]['pos_lon'],window_size)
+            bikes_dict[id]['smooth_pos_lat'] = smooth(bikes_dict[id]['pos_lat'],window_size)
+            bikes_dict[id]['smooth_speed_lon'] = smooth(bikes_dict[id]['speed_lon'],window_size)
+            bikes_dict[id]['smooth_speed_lat'] = smooth(bikes_dict[id]['speed_lat'],window_size)
     return bikes_dict
 
 def compute_max_speed(bikes_dict,headway,hw_thres,standstill,reverse_bikes):
@@ -185,7 +202,7 @@ def find_queues(bikes_dict,cycles,standstill,dist_thres):
                     continue
                 start_index = bikes_dict[id]['time'].index(standstill[id][0])
                 end_index = bikes_dict[id]['time'].index(standstill[id][1]) + 1
-                queue_pos[id] = max([bikes_dict[id]['pos_lon'][j] for j in range(start_index,end_index)])
+                queue_pos[id] = max([bikes_dict[id]['smooth_pos_lon'][j] for j in range(start_index,end_index)])
         if len(queue_pos) > 0:
             queue_pos_sort = dict(sorted(queue_pos.items(), key=lambda item: item[1], reverse=True))
             it = iter(queue_pos_sort.items())

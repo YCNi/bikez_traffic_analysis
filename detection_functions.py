@@ -6,7 +6,7 @@ def find_pass_time(bikes_dict,id,stop_line):
     pass_time = None
     for i in range(len(bikes_dict[id]['time'])-1):
         t = bikes_dict[id]['time'][i]
-        if bikes_dict[id]['pos_lon'][i] <= stop_line and bikes_dict[id]['pos_lon'][i+1] > stop_line:
+        if bikes_dict[id]['smooth_pos_lon'][i] <= stop_line and bikes_dict[id]['smooth_pos_lon'][i+1] > stop_line:
             pass_time = t
             break
     return pass_time
@@ -79,7 +79,7 @@ def detect_standstill(bikes_dict,stop_line,max_queue_length,time_thres,fluc_thre
     standstill = {}
     for id in bikes_dict.keys():
         times = bikes_dict[id]['time']
-        pos_lons = bikes_dict[id]['pos_lon']
+        pos_lons = bikes_dict[id]['smooth_pos_lon']
 
         standstill_periods = []
         standstill_start = None
