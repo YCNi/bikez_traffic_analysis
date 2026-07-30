@@ -2,21 +2,21 @@
 import numpy as np
 from matplotlib import pyplot as plt
 
-def find_pass_time(bikes_dict,id,stop_line):
+def find_pass_time(agents_dict,id,stop_line):
     pass_time = None
-    for i in range(len(bikes_dict[id]['time'])-1):
-        t = bikes_dict[id]['time'][i]
-        if bikes_dict[id]['smooth_pos_lon'][i] <= stop_line and bikes_dict[id]['smooth_pos_lon'][i+1] > stop_line:
+    for i in range(len(agents_dict[id]['time'])-1):
+        t = agents_dict[id]['time'][i]
+        if agents_dict[id]['smooth_pos_lon'][i] <= stop_line and agents_dict[id]['smooth_pos_lon'][i+1] > stop_line:
             pass_time = t
             break
     return pass_time
 
-def find_passhw_thres(bikes_dict,stop_line, standstill, plot=True):
+def find_passhw_thres(agents_dict,stop_line, standstill, plot=True):
     pass_time_dict = {}
-    for id in bikes_dict.keys():
+    for id in agents_dict.keys():
         if standstill[id] is None:
             continue
-        t = find_pass_time(bikes_dict,id,stop_line)
+        t = find_pass_time(agents_dict,id,stop_line)
         if t is not None:
             pass_time_dict[id] = t
     pass_time_dict_sort = dict(sorted(pass_time_dict.items(), key=lambda item: item[1], reverse=False))
@@ -48,13 +48,13 @@ def manual_clean_cycles(cycles,remove_cycles):
         cycles.remove(i)
     return cycles
 
-def find_reverse(bikes_dict):
-    reverse_bikes = []
-    for id in bikes_dict.keys():
-        if bikes_dict[id]['pos_lon'][0] > bikes_dict[id]['pos_lon'][-1]:
-            #print("Bike {} is moving in reverse direction.".format(id))
-            reverse_bikes.append(id)
-    return reverse_bikes
+def find_reverse(agents_dict):
+    reverse_agents = []
+    for id in agents_dict.keys():
+        if agents_dict[id]['pos_lon'][0] > agents_dict[id]['pos_lon'][-1]:
+            #print("agent {} is moving in reverse direction.".format(id))
+            reverse_agents.append(id)
+    return reverse_agents
 
 def monoton_increase(arr):
     for i in range(len(arr)-1):
@@ -75,11 +75,16 @@ def large_decrease(arr):
             return True
     return False
 
-def detect_standstill(bikes_dict,stop_line,max_queue_length,time_thres,fluc_thres,dist_thres):
+def detect_standstill(agents_dict,reverse_agents,stop_line,max_queue_length,time_thres,fluc_thres,dist_thres):
     standstill = {}
-    for id in bikes_dict.keys():
-        times = bikes_dict[id]['time']
-        pos_lons = bikes_dict[id]['smooth_pos_lon']
+    for id in agents_dict.keys():
+        standstill[id] = None
+
+        if (id in reverse_agents) == True:
+            continue
+
+        times = agents_dict[id]['time']
+        pos_lons = agents_dict[id]['smooth_pos_lon']
 
         standstill_periods = []
         standstill_start = None
@@ -112,7 +117,6 @@ def detect_standstill(bikes_dict,stop_line,max_queue_length,time_thres,fluc_thre
                     ps = standstill_periods[i+1][0]
                     pe = standstill_periods[i+1][1]
             standstill[id] = (ps, pe)
-        else:
-            standstill[id] = None
+
     return standstill
 

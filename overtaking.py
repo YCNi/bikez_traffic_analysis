@@ -2,16 +2,16 @@
 import numpy as np
 from itertools import combinations
 
-def find_crossings(bikes_dict,reverse_bikes):
+def find_crossings(agents_dict,reverse_agents):
     crossing_events = []
-    ids = list(bikes_dict.keys())
+    ids = list(agents_dict.keys())
     for id1, id2 in combinations(ids, 2):
-        if (id1 in reverse_bikes) == True or (id2 in reverse_bikes) == True:
+        if (id1 in reverse_agents) == True or (id2 in reverse_agents) == True:
             continue
-        t1 = np.asarray(bikes_dict[id1]['time'])
-        x1 = np.asarray(bikes_dict[id1]['smooth_pos_lon'])
-        t2 = np.asarray(bikes_dict[id2]['time'])
-        x2 = np.asarray(bikes_dict[id2]['smooth_pos_lon'])
+        t1 = np.asarray(agents_dict[id1]['time'])
+        x1 = np.asarray(agents_dict[id1]['smooth_pos_lon'])
+        t2 = np.asarray(agents_dict[id2]['time'])
+        x2 = np.asarray(agents_dict[id2]['smooth_pos_lon'])
         # Common observation interval
         start = max(t1[0], t2[0])
         end = min(t1[-1], t2[-1])
@@ -68,34 +68,34 @@ def remove_standstill(overtakes, standstill):
         filtered_overtakes.append(overtake)
     return filtered_overtakes
 
-def remove_negative_speed(bikes_dict,overtakes):
+def remove_negative_speed(agents_dict,overtakes):
     filtered_overtakes = []
     for overtake in overtakes:
         ot = overtake['time']
         taker = overtake['overtaker']
         taken = overtake['overtaken']
-        ot_taken_index = min(range(len(bikes_dict[taken]['time'])), key=lambda i: abs(bikes_dict[taken]['time'][i]-ot))
-        ot_taker_index = min(range(len(bikes_dict[taker]['time'])), key=lambda i: abs(bikes_dict[taker]['time'][i]-ot))
-        if bikes_dict[taker]['speed_lon'][ot_taker_index] < 0 or bikes_dict[taken]['speed_lon'][ot_taken_index] < 0:
+        ot_taken_index = min(range(len(agents_dict[taken]['time'])), key=lambda i: abs(agents_dict[taken]['time'][i]-ot))
+        ot_taker_index = min(range(len(agents_dict[taker]['time'])), key=lambda i: abs(agents_dict[taker]['time'][i]-ot))
+        if agents_dict[taker]['speed_lon'][ot_taker_index] < 0 or agents_dict[taken]['speed_lon'][ot_taken_index] < 0:
             continue
         else:
             filtered_overtakes.append(overtake)
     return filtered_overtakes
 
-def find_start_overtakes(bikes_dict,overtake,dist_thres,window_size,rolling_window_size):
+def find_start_overtakes(agents_dict,overtake,dist_thres,window_size,rolling_window_size):
     ot = overtake['time']
     taker = overtake['overtaker']
     taken = overtake['overtaken']
-    ot_taken_index = min(range(len(bikes_dict[taken]['time'])), key=lambda i: abs(bikes_dict[taken]['time'][i]-ot))
-    ot_taker_index = min(range(len(bikes_dict[taker]['time'])), key=lambda i: abs(bikes_dict[taker]['time'][i]-ot))
-    if bikes_dict[taker]['smooth_pos_lat'][ot_taker_index] > bikes_dict[taken]['smooth_pos_lat'][ot_taken_index]:
+    ot_taken_index = min(range(len(agents_dict[taken]['time'])), key=lambda i: abs(agents_dict[taken]['time'][i]-ot))
+    ot_taker_index = min(range(len(agents_dict[taker]['time'])), key=lambda i: abs(agents_dict[taker]['time'][i]-ot))
+    if agents_dict[taker]['smooth_pos_lat'][ot_taker_index] > agents_dict[taken]['smooth_pos_lat'][ot_taken_index]:
         dir = 'l'
     else:
         dir = 'r'
     comeback_thres = dist_thres
     overtake_start = None
-    if len(bikes_dict[taker]['index']) > window_size:
-        taker_lat_pos = bikes_dict[taker]['smooth_pos_lat']
+    if len(agents_dict[taker]['index']) > window_size:
+        taker_lat_pos = agents_dict[taker]['smooth_pos_lat']
         for i in range(len(taker_lat_pos)-window_size):
             if i + window_size >= ot_taker_index:
                 #print('too short to identify')
@@ -103,7 +103,7 @@ def find_start_overtakes(bikes_dict,overtake,dist_thres,window_size,rolling_wind
             next_displace = taker_lat_pos[i+1] - taker_lat_pos[i]
             window_displace = taker_lat_pos[i+window_size] - taker_lat_pos[i]
             rolling_displace = [(taker_lat_pos[i+j+rolling_window_size] - taker_lat_pos[i+j]) for j in range(window_size-rolling_window_size+1)]
-            #print(i,dir,bike[taker]['pos_lat_n'][i],bike[taker]['pos_lat_n'][i+window],window_displace)
+            #print(i,dir,agent[taker]['pos_lat_n'][i],agent[taker]['pos_lat_n'][i+window],window_displace)
             if dir == 'l':
                 if window_displace > dist_thres and next_displace > 0 and all(d > 0 for d in rolling_displace):
                     future_end = ot_taker_index
@@ -175,26 +175,26 @@ def combine_overtakes(overtakes):
     return combined_overtakes
 
 # main
-def find_overtakings(bikes_dict,reverse_bikes,standstill):
-    crossings = find_crossings(bikes_dict,reverse_bikes)
+def find_overtakings(agents_dict,reverse_agents,standstill):
+    crossings = find_crossings(agents_dict,reverse_agents)
     overtakes = filter_overtakes(crossings)
     filtered_overtakes = remove_standstill(overtakes, standstill)
-    filtered_overtakes = remove_negative_speed(bikes_dict,filtered_overtakes)
+    filtered_overtakes = remove_negative_speed(agents_dict,filtered_overtakes)
     processed_overtakes = {}
     for i in range(len(filtered_overtakes)):
-        dir, start_index, end_index = find_start_overtakes(bikes_dict,filtered_overtakes[i],0.125,10,3)
+        dir, start_index, end_index = find_start_overtakes(agents_dict,filtered_overtakes[i],0.125,10,3)
         id = filtered_overtakes[i]['overtaker']
         if start_index == 0:
             pass
-            #print(id,'overtakes',filtered_overtakes[i]['overtaken'],'at',bikes_dict[id]['time'][end_index],',but start at the beginning')
+            #print(id,'overtakes',filtered_overtakes[i]['overtaken'],'at',agents_dict[id]['time'][end_index],',but start at the beginning')
         elif start_index != None:
             if (id in processed_overtakes) == False:
                 processed_overtakes[id] = []
-            #print(id,'overtakes',filtered_overtakes[i]['overtaken'],'starting from',bikes_dict[id]['time'][start_index],'until',bikes_dict[id]['time'][end_index])
+            #print(id,'overtakes',filtered_overtakes[i]['overtaken'],'starting from',agents_dict[id]['time'][start_index],'until',agents_dict[id]['time'][end_index])
             processed_overtakes[id].append((dir,start_index,end_index,filtered_overtakes[i]['overtaken']))
     else:
         pass
-        #print(id,'overtakes',filtered_overtakes[i]['overtaken'],'at',bikes_dict[id]['time'][end_index],',but no proper lateral movement')
+        #print(id,'overtakes',filtered_overtakes[i]['overtaken'],'at',agents_dict[id]['time'][end_index],',but no proper lateral movement')
     combined_overtakes = combine_overtakes(processed_overtakes)
     return combined_overtakes
 
@@ -205,6 +205,7 @@ def main_lat_acc_period(lat_speed,overtake,dt,acc_thres):
     warm_up = 10
     start_index = max(overtake[1] - warm_up , int(window_size/2))
     end_index = min(overtake[2] , len(lat_speed) - 1 - int(window_size/2))
+    print(start_index,end_index)
     if dir == 'l':
         lat_speed_trim = [lat_speed[i] for i in range(start_index,end_index+1)]
     else:
@@ -252,8 +253,8 @@ def main_lat_acc_period(lat_speed,overtake,dt,acc_thres):
         mean_acc = speed_gain / duration if duration > 0 else np.nan
 
         results.append({
-            "start_index": v_start,
-            "end_index": v_end,
+            "start_index": v_start + start_index,
+            "end_index": v_end + start_index,
             "speed_gain": speed_gain,
             "duration": duration,
             "mean_acceleration": mean_acc
@@ -279,18 +280,18 @@ def lat_accel_to_max(lat_speed):
         #print('max happens before the bahavior')
     return acc
 
-def analyze_lat_acc(bikes_dict,combined_overtakes):
+def analyze_lat_acc(agents_dict,combined_overtakes):
     best_acc = {}
     for id in combined_overtakes:
         i = 1
         for overtake in combined_overtakes[id]:
             acc1 = None
             acc2 = None
-            if len(bikes_dict[id]['smooth_speed_lat']) > 0:
-                best_period, _ = main_lat_acc_period(bikes_dict[id]['smooth_speed_lat'],overtake,0.1,-0.1)
+            if len(agents_dict[id]['smooth_speed_lat']) > 0:
+                best_period, _ = main_lat_acc_period(agents_dict[id]['smooth_speed_lat'],overtake,0.1,-0.1)
                 acc1 = best_period['mean_acceleration']
                 print(id,i,best_period)
-                acc2 = lat_accel_to_max(bikes_dict[id]['smooth_speed_lat'])
+                acc2 = lat_accel_to_max(agents_dict[id]['smooth_speed_lat'])
             if acc1 is None and acc2 is None:
                 continue
             elif acc1 is None:

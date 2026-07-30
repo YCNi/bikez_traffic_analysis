@@ -1,116 +1,116 @@
 
 from matplotlib import pyplot as plt
 
-def plot_2D_raw(bikes):
-    for id in bikes.keys():
-        plt.scatter(bikes[id].x_list, bikes[id].y_list, c='b', s=2)
+def plot_2D_raw(agents):
+    for id in agents.keys():
+        plt.scatter(agents[id].x_list, agents[id].y_list, c='b', s=2)
     plt.xlabel('X_2056 (m)')
     plt.ylabel('Y_2056 (m)')
-    #plt.title('2D Visualization of Bikes')
+    #plt.title('2D Visualization of agents')
     plt.show()
 
-def plot_2D(bikes):
-    for id in bikes.keys():
+def plot_2D(agents):
+    for id in agents.keys():
         colors = []
-        for i in range(len(bikes[id].in_bike_lane)):
-            if bikes[id].in_bike_lane[i] == 1:
+        for i in range(len(agents[id].in_bike_lane)):
+            if agents[id].in_bike_lane[i] == 1:
                 colors.append('r')
-            elif bikes[id].in_bike_lane[i] == 0:
+            elif agents[id].in_bike_lane[i] == 0:
                 colors.append('b')
             else:
                 colors.append('y')
-        plt.scatter(bikes[id].x_list, bikes[id].y_list, c=colors, s=2)
+        plt.scatter(agents[id].x_list, agents[id].y_list, c=colors, s=2)
     plt.xlabel('X_2056 (m)')
     plt.ylabel('Y_2056 (m)')
-    #plt.title('2D Visualization of Bikes')
+    #plt.title('2D Visualization of agents')
     plt.show()
 
-def plot_2D_movement(bikes,movement):
-    for id in bikes.keys():
-        if bikes[id].movement == movement:
+def plot_2D_movement(agents,movement):
+    for id in agents.keys():
+        if agents[id].movement == movement:
             colors = []
-            for i in range(len(bikes[id].in_bike_lane)):
-                if bikes[id].in_bike_lane[i] == 1:
+            for i in range(len(agents[id].in_bike_lane)):
+                if agents[id].in_bike_lane[i] == 1:
                     colors.append('r')
-                elif bikes[id].in_bike_lane[i] == 0:
+                elif agents[id].in_bike_lane[i] == 0:
                     colors.append('b')
                 else:
                     colors.append('y')
-            plt.scatter(bikes[id].x_list, bikes[id].y_list, c=colors)
+            plt.scatter(agents[id].x_list, agents[id].y_list, c=colors)
     plt.xlabel('X_2056 (m)')
     plt.ylabel('Y_2056 (m)')
-    #plt.title('2D Visualization of Bikes of a movement')
+    #plt.title('2D Visualization of agents of a movement')
     plt.show()
 
-def plot_2D_segment(bikes,segment):
-    bikes_in_segment = {}
-    for id in bikes.keys():
-        for i in range(len(bikes[id].segment)):
-            if bikes[id].segment[i] == segment:
-                if (id in bikes_in_segment.keys()) == False:
-                    bikes_in_segment[id] = {'x_list': [], 'y_list': [], 'in_bike_lane': []}
-                bikes_in_segment[id]['x_list'].append(bikes[id].x_list[i])
-                bikes_in_segment[id]['y_list'].append(bikes[id].y_list[i])
-                bikes_in_segment[id]['in_bike_lane'].append(bikes[id].in_bike_lane[i])
-    for id in bikes_in_segment.keys():
+def plot_2D_segment(agents,segment):
+    agents_in_segment = {}
+    for id in agents.keys():
+        for i in range(len(agents[id].segment)):
+            if agents[id].segment[i] == segment:
+                if (id in agents_in_segment.keys()) == False:
+                    agents_in_segment[id] = {'x_list': [], 'y_list': [], 'in_bike_lane': []}
+                agents_in_segment[id]['x_list'].append(agents[id].x_list[i])
+                agents_in_segment[id]['y_list'].append(agents[id].y_list[i])
+                agents_in_segment[id]['in_bike_lane'].append(agents[id].in_bike_lane[i])
+    for id in agents_in_segment.keys():
         colors = []
-        for i in range(len(bikes_in_segment[id]['in_bike_lane'])):
-            if bikes_in_segment[id]['in_bike_lane'][i] == 1:
+        for i in range(len(agents_in_segment[id]['in_bike_lane'])):
+            if agents_in_segment[id]['in_bike_lane'][i] == 1:
                 colors.append('r')
-            elif bikes_in_segment[id]['in_bike_lane'][i] == 0:
+            elif agents_in_segment[id]['in_bike_lane'][i] == 0:
                 colors.append('b')
             else:
                 colors.append('y')
-        plt.scatter(bikes_in_segment[id]['x_list'], bikes_in_segment[id]['y_list'], c=colors)
+        plt.scatter(agents_in_segment[id]['x_list'], agents_in_segment[id]['y_list'], c=colors)
     plt.xlabel('X_2056 (m)')
     plt.ylabel('Y_2056 (m)')
-    #plt.title('2D Visualization of Bikes on a segment')
+    #plt.title('2D Visualization of agents on a segment')
     plt.show()
 
-def plot_2D_segment_in_bike_lane(bikes,segment):
-    bikes_in_segment = {}
-    for id in bikes.keys():
-        for i in range(len(bikes[id].segment)):
-            if bikes[id].segment[i] == segment and bikes[id].in_bike_lane[i] != 0:
-                if (id in bikes_in_segment.keys()) == False:
-                    bikes_in_segment[id] = {'x_list': [], 'y_list': [], 'in_bike_lane': []}
-                bikes_in_segment[id]['x_list'].append(bikes[id].x_list[i])
-                bikes_in_segment[id]['y_list'].append(bikes[id].y_list[i])
-                bikes_in_segment[id]['in_bike_lane'].append(bikes[id].in_bike_lane[i])
-    for id in bikes_in_segment.keys():
+def plot_2D_segment_in_bike_lane(agents,segment):
+    agents_in_segment = {}
+    for id in agents.keys():
+        for i in range(len(agents[id].segment)):
+            if agents[id].segment[i] == segment and agents[id].in_bike_lane[i] != 0:
+                if (id in agents_in_segment.keys()) == False:
+                    agents_in_segment[id] = {'x_list': [], 'y_list': [], 'in_bike_lane': []}
+                agents_in_segment[id]['x_list'].append(agents[id].x_list[i])
+                agents_in_segment[id]['y_list'].append(agents[id].y_list[i])
+                agents_in_segment[id]['in_bike_lane'].append(agents[id].in_bike_lane[i])
+    for id in agents_in_segment.keys():
         colors = []
-        for i in range(len(bikes_in_segment[id]['in_bike_lane'])):
-            if bikes_in_segment[id]['in_bike_lane'][i] == 1:
+        for i in range(len(agents_in_segment[id]['in_bike_lane'])):
+            if agents_in_segment[id]['in_bike_lane'][i] == 1:
                 colors.append('r')
-            elif bikes_in_segment[id]['in_bike_lane'][i] == 0:
+            elif agents_in_segment[id]['in_bike_lane'][i] == 0:
                 colors.append('b')
             else:
                 colors.append('y')
-        plt.scatter(bikes_in_segment[id]['x_list'], bikes_in_segment[id]['y_list'], c=colors)
+        plt.scatter(agents_in_segment[id]['x_list'], agents_in_segment[id]['y_list'], c=colors)
     plt.xlabel('X_2056 (m)')
     plt.ylabel('Y_2056 (m)')
-    #plt.title('2D Visualization of Bikes on a segment only in bike lane')
+    #plt.title('2D Visualization of agents on a segment only in bike lane')
     plt.show()
 
-def plot_2D_individual(bikes, id):
+def plot_2D_individual(agents, id):
     colors = []
-    for i in range(len(bikes[id].in_bike_lane)):
-        if bikes[id].in_bike_lane[i] == 1:
+    for i in range(len(agents[id].in_bike_lane)):
+        if agents[id].in_bike_lane[i] == 1:
             colors.append('r')
-        elif bikes[id].in_bike_lane[i] == 0:
+        elif agents[id].in_bike_lane[i] == 0:
             colors.append('b')
         else:
             colors.append('y')
-    plt.scatter(bikes[id].x_list, bikes[id].y_list, c=colors)
+    plt.scatter(agents[id].x_list, agents[id].y_list, c=colors)
     plt.xlabel('X_2056 (m)')
     plt.ylabel('Y_2056 (m)')
-    #plt.title('2D Visualization of an individual bike')
+    #plt.title('2D Visualization of an individual agent')
     plt.show()
 
-def plot_pos_lon(bikes_dict):
+def plot_pos_lon(agents_dict):
     plt.figure(figsize=(16, 10))
-    for id in bikes_dict.keys():
-        plt.scatter(bikes_dict[id]['time'], bikes_dict[id]['pos_lon'], c='b', s=2)
+    for id in agents_dict.keys():
+        plt.scatter(agents_dict[id]['time'], agents_dict[id]['pos_lon'], c='b', s=2)
     plt.xlabel('Time (s)')
     plt.ylabel('Longitudinal position (m)')
     #plt.xlim([0, 1400])
@@ -118,20 +118,20 @@ def plot_pos_lon(bikes_dict):
     #plt.title('Position along the segment')
     plt.show()
 
-def plot_pos_lon_standstill(bikes_dict, stop_line, standstill):
+def plot_pos_lon_standstill(agents_dict, stop_line, standstill):
     plt.figure(figsize=(16, 10))
-    for id in bikes_dict.keys():
+    for id in agents_dict.keys():
         colors = []
-        for i in range(len(bikes_dict[id]['pos_lon'])):
+        for i in range(len(agents_dict[id]['pos_lon'])):
             if standstill[id] is not None:
-                if bikes_dict[id]['time'][i] >= standstill[id][0] and bikes_dict[id]['time'][i] <= standstill[id][1]:
+                if agents_dict[id]['time'][i] >= standstill[id][0] and agents_dict[id]['time'][i] <= standstill[id][1]:
                     colors.append('r')
                 else:
                     colors.append('b')
             else:
                 colors.append('b')
-        plt.scatter(bikes_dict[id]['time'], bikes_dict[id]['pos_lon'], c=colors, s=2)
-        plt.annotate(id, (bikes_dict[id]['time'][0], bikes_dict[id]['pos_lon'][0]), textcoords="offset points", xytext=(0,10), ha='center', fontsize=8)
+        plt.scatter(agents_dict[id]['time'], agents_dict[id]['pos_lon'], c=colors, s=2)
+        plt.annotate(id, (agents_dict[id]['time'][0], agents_dict[id]['pos_lon'][0]), textcoords="offset points", xytext=(0,10), ha='center', fontsize=8)
     plt.axhline(y=stop_line, color='g', linestyle='-', linewidth=2)
     plt.xlabel('Time (s)')
     plt.ylabel('Longitudinal position (m)')
@@ -140,20 +140,41 @@ def plot_pos_lon_standstill(bikes_dict, stop_line, standstill):
     #plt.title('Position along the segment with cycles')
     plt.show()
 
-def plot_pos_lon_cycles(bikes_dict, stop_line, standstill, cycles):
+def plot_pos_lon_individual(agents_dict, id, stop_line, standstill):
     plt.figure(figsize=(16, 10))
-    for id in bikes_dict.keys():
+    colors = []
+    for i in range(len(agents_dict[id]['pos_lon'])):
+        if standstill[id] is not None:
+            if agents_dict[id]['time'][i] >= standstill[id][0] and agents_dict[id]['time'][i] <= standstill[id][1]:
+                colors.append('r')
+            else:
+                colors.append('b')
+        else:
+            colors.append('b')
+    plt.scatter(agents_dict[id]['time'], agents_dict[id]['pos_lon'], c=colors, s=2)
+    plt.annotate(id, (agents_dict[id]['time'][0], agents_dict[id]['pos_lon'][0]), textcoords="offset points", xytext=(0,10), ha='center', fontsize=8)
+    plt.axhline(y=stop_line, color='g', linestyle='-', linewidth=2)
+    plt.xlabel('Time (s)')
+    plt.ylabel('Longitudinal position (m)')
+    #plt.xlim([0, 1400])
+    #plt.ylim([50, 220])
+    #plt.title('Position along the segment with cycles')
+    plt.show()
+
+def plot_pos_lon_cycles(agents_dict, stop_line, standstill, cycles):
+    plt.figure(figsize=(16, 10))
+    for id in agents_dict.keys():
         colors = []
-        for i in range(len(bikes_dict[id]['pos_lon'])):
+        for i in range(len(agents_dict[id]['pos_lon'])):
             if standstill[id] is not None:
-                if bikes_dict[id]['time'][i] >= standstill[id][0] and bikes_dict[id]['time'][i] <= standstill[id][1]:
+                if agents_dict[id]['time'][i] >= standstill[id][0] and agents_dict[id]['time'][i] <= standstill[id][1]:
                     colors.append('r')
                 else:
                     colors.append('b')
             else:
                 colors.append('b')
-        plt.scatter(bikes_dict[id]['time'], bikes_dict[id]['pos_lon'], c=colors, s=2)
-        plt.annotate(id, (bikes_dict[id]['time'][0], bikes_dict[id]['pos_lon'][0]), textcoords="offset points", xytext=(0,10), ha='center', fontsize=8)
+        plt.scatter(agents_dict[id]['time'], agents_dict[id]['pos_lon'], c=colors, s=2)
+        plt.annotate(id, (agents_dict[id]['time'][0], agents_dict[id]['pos_lon'][0]), textcoords="offset points", xytext=(0,10), ha='center', fontsize=8)
     plt.axhline(y=stop_line, color='g', linestyle='-', linewidth=2)
     for i in range(len(cycles)):
         plt.axvline(x=cycles[i], color='r', linestyle='--')
@@ -164,10 +185,10 @@ def plot_pos_lon_cycles(bikes_dict, stop_line, standstill, cycles):
     #plt.title('Position along the segment with cycles and standstill periods')
     plt.show()
 
-def plot_pos_lon_acc_dec(bikes_dict, stop_line, standstill, accel, decel, x_min, x_max, y_min, y_max):
+def plot_pos_lon_acc_dec(agents_dict, stop_line, standstill, accel, decel, x_min, x_max, y_min, y_max):
     plt.figure(figsize=(16, 10))
-    for id in bikes_dict.keys():
-        colors = ['b' for i in range(len(bikes_dict[id]['pos_lon']))]
+    for id in agents_dict.keys():
+        colors = ['b' for i in range(len(agents_dict[id]['pos_lon']))]
         if (id in decel) == True:
             if decel[id] is not None:
                 decel_start = list(decel[id].keys())[0]
@@ -176,20 +197,20 @@ def plot_pos_lon_acc_dec(bikes_dict, stop_line, standstill, accel, decel, x_min,
             if accel[id] is not None:
                 accel_start = list(accel[id].keys())[0]
                 accel_end = list(accel[id].keys())[-1]
-        for i in range(len(bikes_dict[id]['pos_lon'])):
+        for i in range(len(agents_dict[id]['pos_lon'])):
             if (id in decel) == True:
                 if decel[id] is not None:
-                    if bikes_dict[id]['time'][i] >= decel_start and bikes_dict[id]['time'][i] <= decel_end:
+                    if agents_dict[id]['time'][i] >= decel_start and agents_dict[id]['time'][i] <= decel_end:
                         colors[i] = 'y'
             if standstill[id] is not None:
-                if bikes_dict[id]['time'][i] >= standstill[id][0] and bikes_dict[id]['time'][i] <= standstill[id][1]:
+                if agents_dict[id]['time'][i] >= standstill[id][0] and agents_dict[id]['time'][i] <= standstill[id][1]:
                     colors[i] = 'r'
             if (id in accel) == True:
                 if accel[id] is not None:
-                    if bikes_dict[id]['time'][i] >= accel_start and bikes_dict[id]['time'][i] <= accel_end:
+                    if agents_dict[id]['time'][i] >= accel_start and agents_dict[id]['time'][i] <= accel_end:
                         colors[i] = 'g'
-        plt.scatter(bikes_dict[id]['time'], bikes_dict[id]['pos_lon'], c=colors, s=5)
-        plt.annotate(id, (bikes_dict[id]['time'][0], bikes_dict[id]['pos_lon'][0]), textcoords="offset points", xytext=(0,10), ha='center', fontsize=8)
+        plt.scatter(agents_dict[id]['time'], agents_dict[id]['pos_lon'], c=colors, s=5)
+        plt.annotate(id, (agents_dict[id]['time'][0], agents_dict[id]['pos_lon'][0]), textcoords="offset points", xytext=(0,10), ha='center', fontsize=8)
     plt.axhline(y=stop_line, color='k', linestyle='-', linewidth=2)
     #for i in range(len(cycles)):
         #plt.axvline(x=cycles[i], color='r', linestyle='--')
@@ -200,35 +221,36 @@ def plot_pos_lon_acc_dec(bikes_dict, stop_line, standstill, accel, decel, x_min,
     #plt.title('Position along the segment with standstill, acceleration, and deceleration periods')
     plt.show()
 
-def plot_lon_pos_overtaking(bikes_dict,overtakes,time_min,time_max,lon_pos_min,lon_pos_max):
+def plot_lon_pos_overtaking(agents_dict,overtakes,time_min,time_max,lon_pos_min,lon_pos_max):
     plt.figure(figsize=(16, 10))
-    for id in bikes_dict.keys():
-        colors = ['b' for i in range(len(bikes_dict[id]['pos_lon']))]
+    for id in agents_dict.keys():
+        colors = ['b' for i in range(len(agents_dict[id]['pos_lon']))]
         if (id in overtakes) == True:
             for i in range(len(overtakes[id])):
                 start_index = overtakes[id][i][1]
                 end_index = overtakes[id][i][2]
                 colors[start_index:end_index+1] = ['r' for j in range(start_index,end_index+1)]
-        plt.scatter(bikes_dict[id]['time'], bikes_dict[id]['pos_lon'], c=colors, s=2)
-        plt.annotate(id, (bikes_dict[id]['time'][0], bikes_dict[id]['pos_lon'][0]), textcoords="offset points", xytext=(0,10), ha='center', fontsize=8)
+        plt.scatter(agents_dict[id]['time'], agents_dict[id]['pos_lon'], c=colors, s=2)
+        plt.annotate(id, (agents_dict[id]['time'][0], agents_dict[id]['pos_lon'][0]), textcoords="offset points", xytext=(0,10), ha='center', fontsize=8)
     plt.xlabel('Time (s)')
     plt.ylabel('Longitudinal position (m)')
-    plt.xlim([time_min,time_max])
-    plt.ylim([lon_pos_min,lon_pos_max])
+    if time_min != None:
+        plt.xlim([time_min,time_max])
+        plt.ylim([lon_pos_min,lon_pos_max])
     #plt.title('Position along the segment with overtakings marked')
     plt.show()
 
-def plot_overtake_behavior(bikes_dict,id,overtake_behavior):
+def plot_overtake_behavior(agents_dict,id,overtake_behavior):
     plt.figure(figsize=(16, 6))
     for overtaken in overtake_behavior[3]:
-        plt.plot(bikes_dict[overtaken]['smooth_pos_lon'],bikes_dict[overtaken]['smooth_pos_lat'],c='b')
-        plt.annotate(overtaken,(bikes_dict[overtaken]['smooth_pos_lon'][0],bikes_dict[overtaken]['smooth_pos_lat'][0]))
-    plt.plot(bikes_dict[id]['smooth_pos_lon'],bikes_dict[id]['smooth_pos_lat'],c='r')
-    plt.annotate(id,(bikes_dict[id]['smooth_pos_lon'][0],bikes_dict[id]['smooth_pos_lat'][0]))
+        plt.plot(agents_dict[overtaken]['smooth_pos_lon'],agents_dict[overtaken]['smooth_pos_lat'],c='b')
+        plt.annotate(overtaken,(agents_dict[overtaken]['smooth_pos_lon'][0],agents_dict[overtaken]['smooth_pos_lat'][0]))
+    plt.plot(agents_dict[id]['smooth_pos_lon'],agents_dict[id]['smooth_pos_lat'],c='r')
+    plt.annotate(id,(agents_dict[id]['smooth_pos_lon'][0],agents_dict[id]['smooth_pos_lat'][0]))
     start_index = overtake_behavior[1]
     end_index = overtake_behavior[2]
-    start_pos_lon = bikes_dict[id]['smooth_pos_lon'][start_index]
-    end_pos_lon = bikes_dict[id]['smooth_pos_lon'][end_index]
+    start_pos_lon = agents_dict[id]['smooth_pos_lon'][start_index]
+    end_pos_lon = agents_dict[id]['smooth_pos_lon'][end_index]
     plt.axvline(x=start_pos_lon,c='y',linestyle='--')
     plt.axvline(x=end_pos_lon,c='y',linestyle='--')
     plt.xlabel('longitudinal position (m)')

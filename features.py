@@ -17,31 +17,31 @@ def lateral_overlap(ego,leader):
         else:
             return False
 
-def compute_headways(bikes_dict,dist_thres,standstill,reverse_bikes):
+def compute_headways(agents_dict,dist_thres,standstill,reverse_agents):
     headway = {}
-    for id in bikes_dict.keys():
-        if id in reverse_bikes:
+    for id in agents_dict.keys():
+        if id in reverse_agents:
             continue
-        for i in range(len(bikes_dict[id]['time'])):
-            ego_time = bikes_dict[id]['time'][i]
-            if bikes_dict[id]['smooth_speed_lon'][i] <= 0:
+        for i in range(len(agents_dict[id]['time'])):
+            ego_time = agents_dict[id]['time'][i]
+            if agents_dict[id]['smooth_speed_lon'][i] <= 0:
                 continue
             if standstill[id] is not None:
                 if ego_time > standstill[id][0] and ego_time < standstill[id][1]:
                     continue
             leader = None
             min_spacing = float('inf')
-            for other_id in bikes_dict.keys():
+            for other_id in agents_dict.keys():
                 if other_id == id:
                     continue
-                if other_id in reverse_bikes:
+                if other_id in reverse_agents:
                     continue
-                if ego_time in bikes_dict[other_id]['time']:
-                    time_index = bikes_dict[other_id]['time'].index(ego_time)
-                    other_lon_pos = bikes_dict[other_id]['smooth_pos_lon'][time_index]
-                    spacing = other_lon_pos - bikes_dict[id]['smooth_pos_lon'][i]
+                if ego_time in agents_dict[other_id]['time']:
+                    time_index = agents_dict[other_id]['time'].index(ego_time)
+                    other_lon_pos = agents_dict[other_id]['smooth_pos_lon'][time_index]
+                    spacing = other_lon_pos - agents_dict[id]['smooth_pos_lon'][i]
                     if spacing > 0 and spacing <= dist_thres:
-                        if lateral_overlap(bikes_dict[id]['smooth_pos_lat'][i],bikes_dict[other_id]['smooth_pos_lat'][time_index]):
+                        if lateral_overlap(agents_dict[id]['smooth_pos_lat'][i],agents_dict[other_id]['smooth_pos_lat'][time_index]):
                             if leader is None or spacing < min_spacing:
                                 min_spacing = spacing
                                 leader = other_id
@@ -51,7 +51,7 @@ def compute_headways(bikes_dict,dist_thres,standstill,reverse_bikes):
                 if standstill[leader] is not None:
                     if ego_time > standstill[leader][0] and ego_time < standstill[leader][1]:
                         continue
-                hw = min_spacing / bikes_dict[id]['smooth_speed_lon'][i]
+                hw = min_spacing / agents_dict[id]['smooth_speed_lon'][i]
                 headway[id,ego_time] = (leader, hw)
     return headway
 
@@ -148,36 +148,36 @@ def smooth(a_list, window_size):
             smooth_list.append(mean([a_list[j] for j in range(int(i-window_size/2),int(i+window_size/2+1))]))
     return smooth_list
 
-def smooth_pos_speed(bikes_dict, window_size=10):
-    for id in bikes_dict.keys():
-        bikes_dict[id]['smooth_pos_lon'] = bikes_dict[id]['pos_lon']
-        bikes_dict[id]['smooth_pos_lat'] = bikes_dict[id]['pos_lat']
-        bikes_dict[id]['smooth_speed_lon'] = bikes_dict[id]['speed_lon']
-        bikes_dict[id]['smooth_speed_lat'] = bikes_dict[id]['speed_lat']
-        if len(bikes_dict[id]['time']) >= window_size:
-            bikes_dict[id]['smooth_pos_lon'] = smooth(bikes_dict[id]['pos_lon'],window_size)
-            bikes_dict[id]['smooth_pos_lat'] = smooth(bikes_dict[id]['pos_lat'],window_size)
-            bikes_dict[id]['smooth_speed_lon'] = smooth(bikes_dict[id]['speed_lon'],window_size)
-            bikes_dict[id]['smooth_speed_lat'] = smooth(bikes_dict[id]['speed_lat'],window_size)
-    return bikes_dict
+def smooth_pos_speed(agents_dict, window_size=10):
+    for id in agents_dict.keys():
+        agents_dict[id]['smooth_pos_lon'] = agents_dict[id]['pos_lon']
+        agents_dict[id]['smooth_pos_lat'] = agents_dict[id]['pos_lat']
+        agents_dict[id]['smooth_speed_lon'] = agents_dict[id]['speed_lon']
+        agents_dict[id]['smooth_speed_lat'] = agents_dict[id]['speed_lat']
+        if len(agents_dict[id]['time']) >= window_size:
+            agents_dict[id]['smooth_pos_lon'] = smooth(agents_dict[id]['pos_lon'],window_size)
+            agents_dict[id]['smooth_pos_lat'] = smooth(agents_dict[id]['pos_lat'],window_size)
+            agents_dict[id]['smooth_speed_lon'] = smooth(agents_dict[id]['speed_lon'],window_size)
+            agents_dict[id]['smooth_speed_lat'] = smooth(agents_dict[id]['speed_lat'],window_size)
+    return agents_dict
 
-def compute_max_speed(bikes_dict,headway,hw_thres,standstill,reverse_bikes):
+def compute_max_speed(agents_dict,headway,hw_thres,standstill,reverse_agents):
     max_speed = {}
-    for id in bikes_dict.keys():
-        if id in reverse_bikes:
+    for id in agents_dict.keys():
+        if id in reverse_agents:
             continue
         speeds = []
-        for i in range(len(bikes_dict[id]['time'])):
-            time = bikes_dict[id]['time'][i]
-            if bikes_dict[id]['smooth_speed_lon'][i] <= 0:
+        for i in range(len(agents_dict[id]['time'])):
+            time = agents_dict[id]['time'][i]
+            if agents_dict[id]['smooth_speed_lon'][i] <= 0:
                 continue
             if standstill[id] is not None:
-                if bikes_dict[id]['time'][i] > standstill[id][0] and bikes_dict[id]['time'][i] < standstill[id][1]:
+                if agents_dict[id]['time'][i] > standstill[id][0] and agents_dict[id]['time'][i] < standstill[id][1]:
                     continue
             if (id,time) in headway.keys():
                 if headway[id,time][1] <= hw_thres:
                     continue
-            speeds.append(bikes_dict[id]['smooth_speed_lon'][i])
+            speeds.append(agents_dict[id]['smooth_speed_lon'][i])
         if len(speeds) > 0:
             max_speed[id] = max(speeds)
     return max_speed
@@ -185,24 +185,24 @@ def compute_max_speed(bikes_dict,headway,hw_thres,standstill,reverse_bikes):
 def overlaps(a, b):
     return max(a[0], b[0]) < min(a[1], b[1])
 
-def find_queues(bikes_dict,cycles,standstill,dist_thres):
+def find_queues(agents_dict,cycles,standstill,dist_thres):
     queues = {}
     queueing_veh = []
     # what if they standstill more than once (oversaturated)
     for i in range(len(cycles)-1):
         cycle_start_end = (cycles[i], cycles[i+1])
         queue_pos = {}
-        for id in bikes_dict.keys():
+        for id in agents_dict.keys():
             if (id in queueing_veh) == True:
                 continue
             if standstill[id] is None:
                 continue
             if overlaps(standstill[id], cycle_start_end) == True:
-                if (standstill[id][0] in bikes_dict[id]['time']) == False:
+                if (standstill[id][0] in agents_dict[id]['time']) == False:
                     continue
-                start_index = bikes_dict[id]['time'].index(standstill[id][0])
-                end_index = bikes_dict[id]['time'].index(standstill[id][1]) + 1
-                queue_pos[id] = max([bikes_dict[id]['smooth_pos_lon'][j] for j in range(start_index,end_index)])
+                start_index = agents_dict[id]['time'].index(standstill[id][0])
+                end_index = agents_dict[id]['time'].index(standstill[id][1]) + 1
+                queue_pos[id] = max([agents_dict[id]['smooth_pos_lon'][j] for j in range(start_index,end_index)])
         if len(queue_pos) > 0:
             queue_pos_sort = dict(sorted(queue_pos.items(), key=lambda item: item[1], reverse=True))
             it = iter(queue_pos_sort.items())
@@ -218,7 +218,7 @@ def find_queues(bikes_dict,cycles,standstill,dist_thres):
                 current_pos = pos
                 # remove first remaining standstill from the vehicle
         # continue to find vehicles from the last queueing one by checking if standstill overlaps and within dist_thres
-        #for id in bikes_dict.keys():
+        #for id in agents_dict.keys():
             #if (id in queueing_veh) == True:
                 #continue
             #if standstill[id] is None:
@@ -296,14 +296,14 @@ def find_accel_end(speed,start,thres,window_size=10):
                 break
     return end_index
 
-def get_accel_profiles(bikes_dict,queues,standstill,d_speed_thres,window_size=10):
+def get_accel_profiles(agents_dict,queues,standstill,d_speed_thres,window_size=10):
     accel = {}
     for q in queues.keys():
         for id in queues[q].keys():
-            accel_start = find_accel_start(bikes_dict[id]['time'],standstill[id][1])
-            accel_end = find_accel_end(bikes_dict[id]['smooth_speed_lon'],accel_start,d_speed_thres,window_size)
+            accel_start = find_accel_start(agents_dict[id]['time'],standstill[id][1])
+            accel_end = find_accel_end(agents_dict[id]['smooth_speed_lon'],accel_start,d_speed_thres,window_size)
             if accel_start is not None and accel_end is not None:
-                accel[id] = {bikes_dict[id]['time'][i]: bikes_dict[id]['acc_lon'][i] for i in range(accel_start,accel_end+1)}
+                accel[id] = {agents_dict[id]['time'][i]: agents_dict[id]['acc_lon'][i] for i in range(accel_start,accel_end+1)}
             else:
                 accel[id] = None
     return accel
@@ -335,14 +335,14 @@ def find_decel_start(speed,end,thres,window_size=10):
             #break
     return start_index
 
-def get_decel_profiles(bikes_dict,queues,standstill,d_speed_thres,window_size=10):
+def get_decel_profiles(agents_dict,queues,standstill,d_speed_thres,window_size=10):
     decel = {}
     for q in queues.keys():
         for id in queues[q].keys():
-            decel_end = find_decel_end(bikes_dict[id]['time'],standstill[id][0])
-            decel_start = find_decel_start(bikes_dict[id]['smooth_speed_lon'],decel_end,d_speed_thres,window_size)
+            decel_end = find_decel_end(agents_dict[id]['time'],standstill[id][0])
+            decel_start = find_decel_start(agents_dict[id]['smooth_speed_lon'],decel_end,d_speed_thres,window_size)
             if decel_start is not None and decel_end is not None:
-                decel[id] = {bikes_dict[id]['time'][i]: bikes_dict[id]['acc_lon'][i] for i in range(decel_start,decel_end+1)}
+                decel[id] = {agents_dict[id]['time'][i]: agents_dict[id]['acc_lon'][i] for i in range(decel_start,decel_end+1)}
             else:
                 decel[id] = None
     return decel
