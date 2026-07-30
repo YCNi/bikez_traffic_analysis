@@ -1,5 +1,5 @@
 
-def filter_in_segment(agents,segment,invert_lon,invert_lat):
+def filter_in_segment(agents,segment,is_forward):
     agents_target = {}
     for id in agents.keys():
         for i in range(len(agents[id].segment)):
@@ -8,13 +8,11 @@ def filter_in_segment(agents,segment,invert_lon,invert_lat):
                     agents_target[id] = {'index':[], 'time':[], 'pos_lon': [], 'pos_lat': [], 'speed_lon': [], 'speed_lat': [], 'acc_lon': [], 'in_bike_lane':[]}
                 agents_target[id]['index'].append(i)
                 agents_target[id]['time'].append(agents[id].time[i])
-                if invert_lon == False:
+                if is_forward == True:
                     agents_target[id]['pos_lon'].append(agents[id].pos_lon[i])
-                else:
-                    agents_target[id]['pos_lon'].append(-1 * agents[id].pos_lon[i])
-                if invert_lat == False:
                     agents_target[id]['pos_lat'].append(agents[id].pos_lat[i])
                 else:
+                    agents_target[id]['pos_lon'].append(-1 * agents[id].pos_lon[i])
                     agents_target[id]['pos_lat'].append(-1 * agents[id].pos_lat[i])
                 agents_target[id]['speed_lon'].append(agents[id].speed_lon[i])
                 agents_target[id]['speed_lat'].append(agents[id].speed_lat[i])

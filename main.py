@@ -16,12 +16,19 @@ from overtaking import find_overtakings, analyze_lat_acc
 
 #%%
 location = 13
-v_type = 'vehicles'
+v_type = 'bikes'
 date = '2025-09-30'
-time_slot = 'PM2'
+time_slot = 'PM1'
 file_directory = "C:\\Users\\yingni\\Documents\\BikeZ_data_new\\"
-file_name = repr(location) + "_" + v_type + "_" + date + "_" + time_slot + "_lane.csv"
-df = pd.read_csv(file_directory+file_name)
+registry_file_name = 'registry_2025-09-30_D2_I.pkl'
+segment = 'BaslerstrE'
+bound = 'WB'
+segment_role = 'approach' # 'approach' or 'departure'
+
+#%%
+data_file_name = repr(location) + "_" + v_type + "_" + date + "_" + time_slot + "_lane.csv"
+df = pd.read_csv(file_directory + data_file_name)
+registry = pickle.load(open(file_directory + registry_file_name, 'rb'))
 
 #%%
 movements = df['movement_key'].unique()
@@ -29,22 +36,25 @@ print(movements)
 segments = df['segment_id'].unique()
 print(segments)
 agents = read_data(df)
-print(len(agents))
+print('In total:',len(agents),'agents')
 
 #%%
-#plot_2D_raw(agents)
-plot_2D(agents)
-#plot_2D_movement(agents, movements[0])
-#plot_2D_individual(agents, 138)
+min_x = min([min(agents[id].x_list) for id in agents])
+max_x = max([max(agents[id].x_list) for id in agents])
+min_y = min([min(agents[id].y_list) for id in agents])
+max_y = max([max(agents[id].y_list) for id in agents])
+#plot_2D_raw(agents,(min_x,max_x,min_y,max_y))
+plot_2D(agents,(min_x,max_x,min_y,max_y))
+#plot_2D_movement(agents, movements[0],(min_x,max_x,min_y,max_y))
+#tid = 1
+#plot_2D_individual(agents,tid,(min_x,max_x,min_y,max_y))
 
 #%%
-invert_lon = False
-invert_lat = False
-segment = 'BaslerstrW_EB'
-segment_role = 'approach' # 'approach', 'turn', 'departure'
-agents_segment_dict = filter_in_segment(agents,segment,invert_lon,invert_lat)
-plot_2D_segment(agents, segment)
-#plot_2D_segment_in_bike_lane(agents, segment)
+segment_bound = segment + '_' + bound
+is_forward = registry['segment_registry'][segment_bound]['is_forward']
+agents_segment_dict = filter_in_segment(agents,segment_bound,is_forward)
+plot_2D_segment(agents,segment_bound,(min_x,max_x,min_y,max_y))
+#plot_2D_segment_in_bike_lane(agents,segment_bound,(min_x,max_x,min_y,max_y))
 plot_pos_lon(agents_segment_dict)
 
 #%%
@@ -54,26 +64,29 @@ reverse_agents = find_reverse(agents_segment_dict)
 agents_segment_dict = smooth_pos_speed(agents_segment_dict, window_size=10)
 
 #%%
-stop_line = 190
+if segment_role == 'approach':
+    stop_line = registry['geometry_store'][segment]['s_stop']
+else:
+    stop_line = max([max(agents_segment_dict[id]['smooth_pos_lon']) for id in agents_segment_dict]) # to be updated
 standstill = detect_standstill(agents_segment_dict, reverse_agents, stop_line, max_queue_length=60, time_thres=2, fluc_thres=0.3, dist_thres=2)
-plot_pos_lon_standstill(agents_segment_dict, stop_line, standstill)
+plot_pos_lon_standstill(agents_segment_dict,stop_line,standstill)
 
 #%%
 tid = 138
-plot_pos_lon_individual(agents_segment_dict, tid, stop_line, standstill)
+plot_pos_lon_individual(agents_segment_dict,tid,stop_line,standstill)
 
 #%%
 if segment_role == 'approach':
-    pass_time_dict, pass_hw = find_passhw_thres(agents_segment_dict, stop_line, standstill, plot=False)
+    pass_time_dict, pass_hw = find_passhw_thres(agents_segment_dict,stop_line,standstill,plot=False)
     pass_hw_thres = 3
-    cycles = find_cycles(pass_time_dict, pass_hw, pass_hw_thres)
+    cycles = find_cycles(pass_time_dict,pass_hw,pass_hw_thres)
     print(cycles)
-    plot_pos_lon_cycles(agents_segment_dict, stop_line, standstill, cycles)
+    plot_pos_lon_cycles(agents_segment_dict,stop_line,standstill,cycles)
 
 #%%
-if v_type == 'agents':
+if v_type == 'bikes':
     agents_lane_dict = filter_in_bike_lane(agents_segment_dict)
-    #plot_pos_lon_cycles(agents_lane_dict, stop_line, standstill, cycles)
+    plot_pos_lon_cycles(agents_lane_dict,stop_line,standstill,cycles)
 
 #%%
 if segment_role == 'departure':
@@ -94,9 +107,9 @@ if segment_role == 'departure':
 
 #%%
 if segment_role == 'departure':
-    max_speed = compute_max_speed(agents_segment_dict, headway, hw_thres, standstill,reverse_agents)
+    max_speed = compute_max_speed(agents_segment_dict,headway,hw_thres,standstill,reverse_agents)
     print(mean(max_speed.values()))
-    plot_speed_histogram(list(max_speed.values()), bin_size=0.25)
+    plot_speed_histogram(list(max_speed.values()),bin_size=0.25)
 
 #%%
 if segment_role == 'approach':
@@ -115,7 +128,7 @@ if segment_role == 'approach':
     d_speed_thres = 0.1
     dec_profiles = get_decel_profiles(agents_lane_dict,queues,standstill,d_speed_thres,window_size=10)
     acc_profiles = get_accel_profiles(agents_lane_dict,queues,standstill,d_speed_thres,window_size=10)
-    #plot_pos_lon_acc_dec(agents_lane_dict, stop_line, standstill, cycles, acc_profiles, dec_profiles, x_min=0, x_max=1400, y_min=80, y_max=195)
+    #plot_pos_lon_acc_dec(agents_lane_dict, stop_line, standstill, cycles, acc_profiles, dec_profiles)
     dec_values = [dec_profiles[id][t] for id in dec_profiles.keys() if dec_profiles[id] is not None for t in dec_profiles[id].keys()]
     acc_values = [acc_profiles[id][t] for id in acc_profiles.keys() if acc_profiles[id] is not None for t in acc_profiles[id].keys()]
     plot_deceleration_histogram(dec_values,0.1)
@@ -126,11 +139,15 @@ if segment_role == 'approach':
 overtakings = find_overtakings(agents_segment_dict,reverse_agents,standstill)
 
 #%%
-plot_lon_pos_overtaking(agents_segment_dict,overtakings,None,None,None,None)
+plot_lon_pos_overtaking(agents_segment_dict,overtakings)
 
 #%%
-tid = 33
-plot_overtake_behavior(agents_segment_dict,tid,overtakings[tid][1])
+tid = 22
+print('number of overtaking events:',len(overtakings[tid]))
+event_num = 0
+plot_overtake_behavior(agents_segment_dict,tid,overtakings[tid][event_num])
 
 #%%
 lat_acc = analyze_lat_acc(agents_segment_dict,overtakings)
+
+# %%
