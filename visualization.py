@@ -201,7 +201,7 @@ def plot_pos_lon_cycles(agents_dict, stop_line,standstill,cycles,range_tuple=Non
     #plt.title('Position along the segment with cycles and standstill periods')
     plt.show()
 
-def plot_pos_lon_acc_dec(agents_dict, stop_line,standstill,accel,decel,range_tuple=None):
+def plot_pos_lon_acc_dec(agents_dict,stop_line,standstill,accel,decel,range_tuple=None):
     plt.figure(figsize=(16, 10))
     for id in agents_dict.keys():
         colors = ['b' for i in range(len(agents_dict[id]['pos_lon']))]

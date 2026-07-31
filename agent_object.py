@@ -1,10 +1,11 @@
 
 class agent():
     
-    def __init__(self, id):
+    def __init__(self, id, veh_type, entry, movement):
         self.id = id
-        self.entry = None
-        self.movement = None
+        self.veh_type = veh_type
+        self.entry = entry
+        self.movement = movement
         self.time = []
         self.x_list = []
         self.y_list = []

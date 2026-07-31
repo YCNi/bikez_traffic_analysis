@@ -6,7 +6,7 @@ def read_data(df):
     for i in range(df.shape[0]):
         id = df['veh_id'][i]
         if (id in agents.keys()) == False:
-            agents[id] = agent(id)
+            agents[id] = agent(id,df['veh_type'][i],df['time'][i],df['movement_key'][i])
         agents[id].time.append(round(df['time'][i],1))
         agents[id].x_list.append(df['x_act_ekf'][i])
         agents[id].y_list.append(df['y_act_ekf'][i])

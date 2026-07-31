@@ -51,7 +51,7 @@ def compute_headways(agents_dict,dist_thres,standstill,reverse_agents):
                 if standstill[leader] is not None:
                     if ego_time > standstill[leader][0] and ego_time < standstill[leader][1]:
                         continue
-                hw = min_spacing / agents_dict[id]['smooth_speed_lon'][i]
+                hw = min_spacing /  s_dict[id]['smooth_speed_lon'][i]
                 headway[id,ego_time] = (leader, hw)
     return headway
 
