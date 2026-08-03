@@ -17,6 +17,7 @@ class agent():
         self.speed_lat = []
         self.acc_lat = []
         self.in_bike_lane = []
+        self.car_lane = []
         self.reverse = []
 
 if __name__ == "__main__":

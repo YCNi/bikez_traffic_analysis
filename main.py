@@ -9,23 +9,25 @@ from matplotlib import pyplot as plt
 #%%
 from read_data import read_data
 from visualization import plot_2D, plot_2D_raw, plot_2D_movement, plot_2D_segment, plot_2D_segment_in_bike_lane, plot_2D_individual, plot_pos_lon, plot_pos_lon_cycles, plot_pos_lon_individual, plot_pos_lon_standstill, plot_pos_lon_acc_dec, plot_lon_pos_overtaking, plot_overtake_behavior
-from filter import filter_in_bike_lane, filter_in_segment
+from filter import filter_in_bike_lane, filter_in_segment, filter_car_lane
 from detection_functions import detect_standstill, find_cycles, find_passhw_thres, find_reverse, manual_clean_cycles
 from features import compute_headways, compute_max_speed, plot_acceleration_histogram, plot_deceleration_histogram, plot_speed_histogram, plot_headway_log_survival, plot_headway_pdf, smooth_pos_speed, find_queues, compute_jam_den, compute_sat_flow, get_decel_profiles, get_accel_profiles
 from overtaking import find_overtakings, analyze_lat_acc
 
 #%%
-location = 12
-v_type = 'bikes' # bikes or vehicles
-date = '2025-09-30'
-time_slot = 'PM1'
+location = 4
+v_type = 'vehicles' # bikes or vehicles
+date = '2025-06-16'
+time_slot = 'AM1'
 file_directory = "C:\\Users\\yingni\\Documents\\BikeZ_data_new\\"
-registry_file_name = 'registry_2025-09-30_D1_H.pkl' #'registry_2025-09-29_D2_E.pkl' 'registry_2025-06-16_D1_A.pkl' 'registry_2025-06-16_D3_E.pkl' 'registry_2025-09-30_D2_I.pkl'
+registry_file_name = 'registry_2025-06-16_D1_A.pkl' # 'registry_2025-06-16_D3_E.pkl' 'registry_2025-06-16_D4_F.pkl' 'registry_2025-09-30_D2_I.pkl' 'registry_2025-09-29_D2_E.pkl' 'registry_2025-09-30_D1_H.pkl' 
 
 #%%
 data_file_name = repr(location) + "_" + v_type + "_" + date + "_" + time_slot + "_lane.csv"
 df = pd.read_csv(file_directory + data_file_name)
 registry = pickle.load(open(file_directory + registry_file_name, 'rb'))
+geometry_store = registry['geometry_store']
+segment_registry = registry['segment_registry']
 
 #%%
 movements = df['movement_key'].unique()
@@ -34,8 +36,10 @@ agents = read_data(df)
 print('In total:',len(agents),'agents')
 
 #%%
-print(movements)
-print(segments)
+print('movements',movements)
+print('segments',segments)
+print('geometry_store',geometry_store.keys())
+print('segment_registry',segment_registry.keys())
 
 #%%
 min_x = min([min(agents[id].x_list) for id in agents])
@@ -50,15 +54,15 @@ plot_2D(agents,(min_x,max_x,min_y,max_y))
 
 #%%
 movement = None
-segment = 'BaslerstrW'
-bound = 'EB'
+segment = 'LangstrS'
+bound = 'NB'
 segment_role = 'approach' # 'approach' or 'departure'
-intersection_type = 'unsignalized' # signalized or unsignalized
+intersection_type = 'signalized' # signalized or unsignalized
 
 #%%
 segment_bound = segment + '_' + bound
 #segment_bound = 'turn_HerdernstrS_NB_2_Baslerstr_WB'
-is_forward = registry['segment_registry'][segment_bound]['is_forward']
+is_forward = segment_registry[segment_bound]['is_forward']
 agents_segment_dict = filter_in_segment(agents,segment_bound,is_forward)
 plot_2D_segment(agents,segment_bound,(min_x,max_x,min_y,max_y))
 #plot_2D_segment_in_bike_lane(agents,segment_bound,(min_x,max_x,min_y,max_y))
@@ -71,12 +75,13 @@ reverse_agents = find_reverse(agents_segment_dict)
 agents_segment_dict = smooth_pos_speed(agents_segment_dict, window_size=10)
 
 #%%
+geom_key = segment_registry[segment_bound]['geometry_key']
 if segment_role == 'approach' and intersection_type == 'signalized':
-    stop_line = registry['geometry_store'][segment]['s_stop'] # segment or segment_bound
+    stop_line = geometry_store[geom_key]['s_stop'] # segment or segment_bound
     if is_forward == False:
         stop_line = -1 * stop_line
 elif segment_role == 'approach' and intersection_type == 'unsignalized':
-    stop_line = registry['geometry_store'][segment]['s_yield'] # segment or segment_bound
+    stop_line = geometry_store[geom_key]['s_yield'] # segment or segment_bound
     if is_forward == False:
         stop_line = -1 * stop_line
 else:
@@ -89,19 +94,21 @@ tid = 242
 plot_pos_lon_individual(agents_segment_dict,tid,stop_line,standstill)
 
 #%%
+lane_id = 2 # 'b' for bike lane or numbers for car lanes
+if lane_id == 'b':
+    agents_lane_dict = filter_in_bike_lane(agents_segment_dict)
+else:
+    agents_lane_dict = filter_car_lane(agents_segment_dict,lane_id=lane_id)
+
+#%%
 if segment_role == 'approach' and intersection_type == 'signalized':
-    pass_time_dict, pass_hw = find_passhw_thres(agents_segment_dict,stop_line,standstill,plot=False)
+    pass_time_dict, pass_hw = find_passhw_thres(agents_lane_dict,stop_line,standstill,plot=True)
     pass_hw_thres = 3
     cycles = find_cycles(pass_time_dict,pass_hw,pass_hw_thres)
     print(cycles)
-    plot_pos_lon_cycles(agents_segment_dict,stop_line,standstill,cycles)
+    plot_pos_lon_cycles(agents_lane_dict,stop_line,standstill,cycles)
 else:
     cycles = []
-
-#%%
-if v_type == 'bikes':
-    agents_lane_dict = filter_in_bike_lane(agents_segment_dict)
-    plot_pos_lon_cycles(agents_lane_dict,stop_line,standstill,cycles)
 
 #%%
 if segment_role == 'departure':
@@ -132,8 +139,8 @@ if segment_role == 'approach' and intersection_type == 'signalized':
 
 #%%
 if segment_role == 'approach' and intersection_type == 'signalized':
-    if v_type == 'bikes':
-        lane_width = registry['segment_registry'][segment_bound]['bike_lane']['w_bike']
+    if lane_id == 'b':
+        lane_width = segment_registry[segment_bound]['bike_lane']['w_bike']
         print('lane width',lane_width,'m')
     else:
         lane_width = 1 # no normalization
