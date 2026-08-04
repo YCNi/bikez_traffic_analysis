@@ -48,13 +48,13 @@ def manual_clean_cycles(cycles,remove_cycles):
         cycles.remove(i)
     return cycles
 
-def find_reverse(agents_dict):
-    reverse_agents = []
+def find_reverse_parking(agents_dict):
+    reverse_parking_agents = []
     for id in agents_dict.keys():
-        if agents_dict[id]['pos_lon'][0] > agents_dict[id]['pos_lon'][-1]:
-            #print("agent {} is moving in reverse direction.".format(id))
-            reverse_agents.append(id)
-    return reverse_agents
+        if agents_dict[id]['pos_lon'][0] > agents_dict[id]['pos_lon'][-1] or agents_dict[id]['pos_lon'][-1] - agents_dict[id]['pos_lon'][0] < 1.0:
+            #print("agent {} is moving in reverse direction or parking.".format(id))
+            reverse_parking_agents.append(id)
+    return reverse_parking_agents
 
 def monoton_increase(arr):
     for i in range(len(arr)-1):
@@ -75,12 +75,12 @@ def large_decrease(arr):
             return True
     return False
 
-def detect_standstill(agents_dict,reverse_agents,stop_line,max_queue_length,time_thres,fluc_thres,dist_thres):
+def detect_standstill(agents_dict,reverse_parking_agents,stop_line,max_queue_length,time_thres,fluc_thres,dist_thres):
     standstill = {}
     for id in agents_dict.keys():
         standstill[id] = None
 
-        if (id in reverse_agents) == True:
+        if (id in reverse_parking_agents) == True:
             continue
 
         times = agents_dict[id]['time']

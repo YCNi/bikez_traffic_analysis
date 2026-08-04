@@ -2,11 +2,11 @@
 import numpy as np
 from itertools import combinations
 
-def find_crossings(agents_dict,reverse_agents):
+def find_crossings(agents_dict,reverse_parking_agents):
     crossing_events = []
     ids = list(agents_dict.keys())
     for id1, id2 in combinations(ids, 2):
-        if (id1 in reverse_agents) == True or (id2 in reverse_agents) == True:
+        if (id1 in reverse_parking_agents) == True or (id2 in reverse_parking_agents) == True:
             continue
         t1 = np.asarray(agents_dict[id1]['time'])
         x1 = np.asarray(agents_dict[id1]['smooth_pos_lon'])
@@ -175,8 +175,8 @@ def combine_overtakes(overtakes):
     return combined_overtakes
 
 # main
-def find_overtakings(agents_dict,reverse_agents,standstill):
-    crossings = find_crossings(agents_dict,reverse_agents)
+def find_overtakings(agents_dict,reverse_parking_agents,standstill):
+    crossings = find_crossings(agents_dict,reverse_parking_agents)
     overtakes = filter_overtakes(crossings)
     filtered_overtakes = remove_standstill(overtakes, standstill)
     filtered_overtakes = remove_negative_speed(agents_dict,filtered_overtakes)

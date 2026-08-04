@@ -10,7 +10,7 @@ from matplotlib import pyplot as plt
 from read_data import read_data
 from visualization import plot_2D, plot_2D_raw, plot_2D_movement, plot_2D_segment, plot_2D_segment_in_bike_lane, plot_2D_individual, plot_pos_lon, plot_pos_lon_cycles, plot_pos_lon_individual, plot_pos_lon_standstill, plot_pos_lon_acc_dec, plot_lon_pos_overtaking, plot_overtake_behavior
 from filter import filter_in_bike_lane, filter_in_segment, filter_car_lane
-from detection_functions import detect_standstill, find_cycles, find_passhw_thres, find_reverse, manual_clean_cycles
+from detection_functions import detect_standstill, find_cycles, find_passhw_thres, find_reverse_parking, manual_clean_cycles
 from features import compute_headways, compute_max_speed, plot_acceleration_histogram, plot_deceleration_histogram, plot_speed_histogram, plot_headway_log_survival, plot_headway_pdf, smooth_pos_speed, find_queues, compute_jam_den, compute_sat_flow, get_decel_profiles, get_accel_profiles
 from overtaking import find_overtakings, analyze_lat_acc
 
@@ -69,7 +69,7 @@ plot_2D_segment(agents,segment_bound,(min_x,max_x,min_y,max_y))
 plot_pos_lon(agents_segment_dict)
 
 #%%
-reverse_agents = find_reverse(agents_segment_dict)
+reverse_parking_agents = find_reverse_parking(agents_segment_dict)
 
 #%%
 agents_segment_dict = smooth_pos_speed(agents_segment_dict, window_size=10)
@@ -86,7 +86,7 @@ elif segment_role == 'approach' and intersection_type == 'unsignalized':
         stop_line = -1 * stop_line
 else:
     stop_line = max([max(agents_segment_dict[id]['smooth_pos_lon']) for id in agents_segment_dict]) # to be updated
-standstill = detect_standstill(agents_segment_dict, reverse_agents, stop_line, max_queue_length=60, time_thres=2, fluc_thres=0.3, dist_thres=2)
+standstill = detect_standstill(agents_segment_dict, reverse_parking_agents, stop_line, max_queue_length=60, time_thres=2, fluc_thres=0.3, dist_thres=2)
 plot_pos_lon_standstill(agents_segment_dict,stop_line,standstill)
 
 #%%
@@ -113,7 +113,7 @@ else:
 #%%
 if segment_role == 'departure':
     dist_thres = 25
-    headway = compute_headways(agents_segment_dict, dist_thres, standstill,reverse_agents)
+    headway = compute_headways(agents_segment_dict, dist_thres, standstill,reverse_parking_agents)
 
 #%%
 if segment_role == 'departure':
@@ -129,7 +129,7 @@ if segment_role == 'departure':
 
 #%%
 if segment_role == 'departure':
-    max_speed = compute_max_speed(agents_segment_dict,headway,hw_thres,standstill,reverse_agents)
+    max_speed = compute_max_speed(agents_segment_dict,headway,hw_thres,standstill,reverse_parking_agents)
     print(mean(max_speed.values()))
     plot_speed_histogram(list(max_speed.values()),bin_size=0.25)
 
@@ -161,7 +161,7 @@ if segment_role == 'approach' and intersection_type == 'signalized':
     plot_acceleration_histogram(acc_values,0.1)
 
 #%%
-overtakings = find_overtakings(agents_segment_dict,reverse_agents,standstill)
+overtakings = find_overtakings(agents_segment_dict,reverse_parking_agents,standstill)
 plot_lon_pos_overtaking(agents_segment_dict,overtakings)
 
 #%%
