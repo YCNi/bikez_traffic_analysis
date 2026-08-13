@@ -8,6 +8,7 @@ from matplotlib import pyplot as plt
 
 #%%
 from read_data import read_data
+from tools import find_segment_role
 from visualization import plot_2D, plot_2D_raw, plot_2D_movement, plot_2D_segment, plot_2D_segment_in_bike_lane, plot_2D_individual, plot_pos_lon, plot_pos_lon_cycles, plot_pos_lon_individual, plot_pos_lon_standstill, plot_pos_lon_acc_dec, plot_lon_pos_overtaking, plot_overtake_behavior
 from filter import filter_in_bike_lane, filter_in_segment, filter_car_lane
 from detection_functions import detect_standstill, find_cycles, find_passhw_thres, find_reverse_parking, manual_clean_cycles
@@ -16,7 +17,7 @@ from overtaking import find_overtakings, analyze_lat_acc
 
 #%%
 location = 4
-v_type = 'vehicles' # bikes or vehicles
+v_type = 'bikes' # bikes or vehicles
 date = '2025-06-16'
 time_slot = 'AM1'
 file_directory = "C:\\Users\\yingni\\Documents\\BikeZ_data_new\\"
@@ -28,6 +29,7 @@ df = pd.read_csv(file_directory + data_file_name)
 registry = pickle.load(open(file_directory + registry_file_name, 'rb'))
 geometry_store = registry['geometry_store']
 segment_registry = registry['segment_registry']
+movement_registry = registry['movement_registry']
 
 #%%
 movements = df['movement_key'].unique()
@@ -40,6 +42,7 @@ print('movements',movements)
 print('segments',segments)
 print('geometry_store',geometry_store.keys())
 print('segment_registry',segment_registry.keys())
+print('movement_registry',movement_registry.keys())
 
 #%%
 min_x = min([min(agents[id].x_list) for id in agents])
@@ -54,14 +57,13 @@ plot_2D(agents,(min_x,max_x,min_y,max_y))
 
 #%%
 movement = None
-segment = 'LangstrS'
-bound = 'NB'
-segment_role = 'approach' # 'approach' or 'departure'
+segment = 'Zollstr'
+bound = 'WB'
 intersection_type = 'signalized' # signalized or unsignalized
 
 #%%
 segment_bound = segment + '_' + bound
-#segment_bound = 'turn_HerdernstrS_NB_2_Baslerstr_WB'
+segment_role = find_segment_role(movement_registry,segment_bound)
 is_forward = segment_registry[segment_bound]['is_forward']
 agents_segment_dict = filter_in_segment(agents,segment_bound,is_forward)
 plot_2D_segment(agents,segment_bound,(min_x,max_x,min_y,max_y))
