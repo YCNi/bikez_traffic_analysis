@@ -51,7 +51,7 @@ def compute_headways(agents_dict,dist_thres,standstill,reverse_agents):
                 if standstill[leader] is not None:
                     if ego_time > standstill[leader][0] and ego_time < standstill[leader][1]:
                         continue
-                hw = min_spacing /  s_dict[id]['smooth_speed_lon'][i]
+                hw = min_spacing / agents_dict[id]['smooth_speed_lon'][i]
                 headway[id,ego_time] = (leader, hw)
     return headway
 
@@ -198,7 +198,7 @@ def find_queues(agents_dict,cycles,standstill,dist_thres):
             if standstill[id] is None:
                 continue
             if overlaps(standstill[id], cycle_start_end) == True:
-                if (standstill[id][0] in agents_dict[id]['time']) == False:
+                if (standstill[id][0] in agents_dict[id]['time']) == False or (standstill[id][1] in agents_dict[id]['time']) == False:
                     continue
                 start_index = agents_dict[id]['time'].index(standstill[id][0])
                 end_index = agents_dict[id]['time'].index(standstill[id][1]) + 1
@@ -236,7 +236,7 @@ def find_queues(agents_dict,cycles,standstill,dist_thres):
         del queues[i]
     return queues
 
-def compute_jam_den(queues,lane_width):
+def compute_jam_spacing(queues,lane_width):
     if len(queues) == 0:
         return print('no queue')
     spacings = []
@@ -246,11 +246,9 @@ def compute_jam_den(queues,lane_width):
         for _, pos in it:
             spacings.append(current_pos - pos)
             current_pos = pos
-    avg_spacing = mean(spacings)
-    jam_den_m = 1000 / avg_spacing / lane_width
-    return jam_den_m
+    return spacings
 
-def compute_sat_flow(queues,pass_time_dict,lane_width,thres):
+def compute_sat_hw(queues,pass_time_dict,lane_width,thres):
     if len(queues) == 0:
         return print('no queue')
     sat_hws = []
@@ -269,9 +267,7 @@ def compute_sat_flow(queues,pass_time_dict,lane_width,thres):
             if hw < thres:
                 sat_hws.append(hw)
             previous_pass_time = pass_time
-    avg_sat_hw = mean(sat_hws)
-    sat_flow_m = 3600 / avg_sat_hw / lane_width
-    return sat_flow_m
+    return sat_hws
 
 def find_accel_start(times,standstill_end):
     index = None
@@ -386,6 +382,50 @@ def plot_deceleration_histogram(values, bin_size):
     plt.figure(figsize=(6, 4))
     plt.bar(x, counts, width=bin_size, facecolor='red', edgecolor='black', alpha=0.7)
     plt.xlabel("Deceleration (m/s2)")
+    plt.ylabel("Count")
+    plt.grid(alpha=0.3)
+    plt.tight_layout()
+    plt.show()
+
+def plot_jam_spacing_histogram(values, bin_size):
+    values = np.asarray(values)
+    max_value = np.max(values)
+
+    # Define bins
+    bins = np.arange(0, max(max_value + bin_size , 10.0), bin_size)
+
+    # Compute histogram
+    counts, edges = np.histogram(values, bins=bins)
+
+    # Bin centers
+    x = (edges[:-1] + edges[1:]) / 2
+
+    # Plot
+    plt.figure(figsize=(6, 4))
+    plt.bar(x, counts, width=bin_size, facecolor='blue', edgecolor='black', alpha=0.7)
+    plt.xlabel("Jam_spacing (m)")
+    plt.ylabel("Count")
+    plt.grid(alpha=0.3)
+    plt.tight_layout()
+    plt.show()
+
+def plot_sat_hw_histogram(values, bin_size):
+    values = np.asarray(values)
+    max_value = np.max(values)
+
+    # Define bins
+    bins = np.arange(0, max(max_value + bin_size , 10.0), bin_size)
+
+    # Compute histogram
+    counts, edges = np.histogram(values, bins=bins)
+
+    # Bin centers
+    x = (edges[:-1] + edges[1:]) / 2
+
+    # Plot
+    plt.figure(figsize=(6, 4))
+    plt.bar(x, counts, width=bin_size, facecolor='blue', edgecolor='black', alpha=0.7)
+    plt.xlabel("Saturation headway (s)")
     plt.ylabel("Count")
     plt.grid(alpha=0.3)
     plt.tight_layout()

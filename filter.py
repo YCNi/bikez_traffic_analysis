@@ -18,7 +18,8 @@ def filter_in_segment(agents,segment,is_forward):
                 agents_target[id]['speed_lat'].append(agents[id].speed_lat[i])
                 agents_target[id]['acc_lon'].append(agents[id].acc_lon[i])
                 agents_target[id]['in_bike_lane'].append(agents[id].in_bike_lane[i])
-                agents_target[id]['car_lane'].append(agents[id].car_lane[i])
+                if len(agents[id].car_lane) > 0:
+                    agents_target[id]['car_lane'].append(agents[id].car_lane[i])
     return agents_target
 
 def filter_in_bike_lane(agents_dict):

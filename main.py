@@ -12,16 +12,16 @@ from tools import find_segment_role
 from visualization import plot_2D, plot_2D_raw, plot_2D_movement, plot_2D_segment, plot_2D_segment_in_bike_lane, plot_2D_individual, plot_pos_lon, plot_pos_lon_cycles, plot_pos_lon_individual, plot_pos_lon_standstill, plot_pos_lon_acc_dec, plot_lon_pos_overtaking, plot_overtake_behavior
 from filter import filter_in_bike_lane, filter_in_segment, filter_car_lane
 from detection_functions import detect_standstill, find_cycles, find_passhw_thres, find_reverse_parking, manual_clean_cycles
-from features import compute_headways, compute_max_speed, plot_acceleration_histogram, plot_deceleration_histogram, plot_speed_histogram, plot_headway_log_survival, plot_headway_pdf, smooth_pos_speed, find_queues, compute_jam_den, compute_sat_flow, get_decel_profiles, get_accel_profiles
+from features import compute_headways, compute_max_speed, plot_acceleration_histogram, plot_deceleration_histogram, plot_speed_histogram, plot_headway_log_survival, plot_headway_pdf, smooth_pos_speed, find_queues, compute_jam_spacing, compute_sat_hw, get_decel_profiles, get_accel_profiles
 from overtaking import find_overtakings, analyze_lat_acc
 
 #%%
-location = 4
+location = 2
 v_type = 'bikes' # bikes or vehicles
 date = '2025-06-16'
 time_slot = 'AM1'
 file_directory = "C:\\Users\\yingni\\Documents\\BikeZ_data_new\\"
-registry_file_name = 'registry_2025-06-16_D1_A.pkl' # 'registry_2025-06-16_D3_E.pkl' 'registry_2025-06-16_D4_F.pkl' 'registry_2025-09-30_D2_I.pkl' 'registry_2025-09-29_D2_E.pkl' 'registry_2025-09-30_D1_H.pkl' 
+registry_file_name = 'registry_2025-06-16_D3_E.pkl'
 
 #%%
 data_file_name = repr(location) + "_" + v_type + "_" + date + "_" + time_slot + "_lane.csv"
@@ -57,13 +57,14 @@ plot_2D(agents,(min_x,max_x,min_y,max_y))
 
 #%%
 movement = None
-segment = 'Zollstr'
-bound = 'WB'
+segment = 'Lagerstr'
+bound = 'EB'
 intersection_type = 'signalized' # signalized or unsignalized
 
 #%%
 segment_bound = segment + '_' + bound
 segment_role = find_segment_role(movement_registry,segment_bound)
+print(segment_role)
 is_forward = segment_registry[segment_bound]['is_forward']
 agents_segment_dict = filter_in_segment(agents,segment_bound,is_forward)
 plot_2D_segment(agents,segment_bound,(min_x,max_x,min_y,max_y))
@@ -92,11 +93,11 @@ standstill = detect_standstill(agents_segment_dict, reverse_parking_agents, stop
 plot_pos_lon_standstill(agents_segment_dict,stop_line,standstill)
 
 #%%
-tid = 242
-plot_pos_lon_individual(agents_segment_dict,tid,stop_line,standstill)
+#tid = 242
+#plot_pos_lon_individual(agents_segment_dict,tid,stop_line,standstill)
 
 #%%
-lane_id = 2 # 'b' for bike lane or numbers for car lanes
+lane_id = 'b' # 'b' for bike lane or numbers for car lanes
 if lane_id == 'b':
     agents_lane_dict = filter_in_bike_lane(agents_segment_dict)
 else:
@@ -146,10 +147,12 @@ if segment_role == 'approach' and intersection_type == 'signalized':
         print('lane width',lane_width,'m')
     else:
         lane_width = 1 # no normalization
-    jam_den = compute_jam_den(queues,lane_width)
-    print('jam density per meter width',jam_den,'/km/m')
-    sat_flow = compute_sat_flow(queues,pass_time_dict,lane_width,pass_hw_thres)
-    print('saturation flow per meter width',sat_flow,'/h/m')
+    jam_spacings = compute_jam_spacing(queues,lane_width)
+    with open(file_directory + "jam_spacing_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "wb") as f:
+        pickle.dump(jam_spacings, f)
+    sat_hws = compute_sat_hw(queues,pass_time_dict,lane_width,pass_hw_thres)
+    with open(file_directory + "sat_hw_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "wb") as f:
+        pickle.dump(sat_hws, f)
 
 #%%
 if segment_role == 'approach' and intersection_type == 'signalized':
@@ -159,20 +162,23 @@ if segment_role == 'approach' and intersection_type == 'signalized':
     plot_pos_lon_acc_dec(agents_lane_dict,stop_line,standstill,acc_profiles,dec_profiles)
     dec_values = [dec_profiles[id][t] for id in dec_profiles.keys() if dec_profiles[id] is not None for t in dec_profiles[id].keys()]
     acc_values = [acc_profiles[id][t] for id in acc_profiles.keys() if acc_profiles[id] is not None for t in acc_profiles[id].keys()]
-    plot_deceleration_histogram(dec_values,0.1)
-    plot_acceleration_histogram(acc_values,0.1)
+    if len(dec_values) > 0:
+        #print('deceleration values',dec_values)
+        plot_deceleration_histogram(dec_values,0.1)
+    if len(acc_values) > 0:
+        #print('acceleration values',acc_values)
+        plot_acceleration_histogram(acc_values,0.1)
 
 #%%
-overtakings = find_overtakings(agents_segment_dict,reverse_parking_agents,standstill)
-plot_lon_pos_overtaking(agents_segment_dict,overtakings)
+#overtakings = find_overtakings(agents_segment_dict,reverse_parking_agents,standstill)
+#plot_lon_pos_overtaking(agents_segment_dict,overtakings)
 
 #%%
-tid = 20
-print('number of overtaking events by this id:',len(overtakings[tid]))
-event_num = 0
-plot_overtake_behavior(agents_segment_dict,tid,overtakings[tid][event_num])
+#tid = 20
+#print('number of overtaking events by this id:',len(overtakings[tid]))
+#event_num = 0
+#plot_overtake_behavior(agents_segment_dict,tid,overtakings[tid][event_num])
 
 #%%
-lat_acc = analyze_lat_acc(agents_segment_dict,overtakings)
+#lat_acc = analyze_lat_acc(agents_segment_dict,overtakings)
 
-# %%

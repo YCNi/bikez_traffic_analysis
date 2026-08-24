@@ -30,6 +30,7 @@ def find_passhw_thres(agents_dict,stop_line, standstill, plot=True):
         plt.yticks(np.arange(0, counts.max() + 1, 5))
         plt.xlabel("pass headway (s)",fontsize='xx-large')
         plt.ylabel("Count",fontsize='xx-large')
+        plt.xlim(0,60)
         plt.show()
 
     return pass_time_dict_sort, pass_hw

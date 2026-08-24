@@ -1,0 +1,47 @@
+import pickle
+from statistics import mean
+from matplotlib import pyplot as plt
+
+from features import plot_jam_spacing_histogram, plot_sat_hw_histogram
+
+location = 2
+v_type = 'bikes' # bikes or vehicles
+date = '2025-06-16'
+time_slots = ['AM1','AM2','AM3','AM4','AM5','AM6','PM1','PM2','PM3','PM4','PM5','PM6']
+file_directory = "C:\\Users\\yingni\\Documents\\BikeZ_data_new\\"
+lane_width = 1.5
+
+jam_spacings_all = []
+sat_hws_all = []
+
+for i in range(len(time_slots)):
+    time_slot = time_slots[i]
+
+    with open(file_directory + "jam_spacing_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "rb") as f:
+        jam_spacings = pickle.load(f)
+    jam_spacings_all.extend(jam_spacings)
+
+    with open(file_directory + "sat_hw_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "rb") as f:
+        sat_hws = pickle.load(f)
+    sat_hws_all.extend(sat_hws)
+
+if len(jam_spacings_all) == 0:
+    print('no jam spacing')
+else:
+    print('number of jam spacaings',len(jam_spacings_all))
+    plot_jam_spacing_histogram(jam_spacings_all, 0.5)
+
+if len(sat_hws_all) == 0:
+    print('no saturation headway')
+else:
+    print('number of saturation headways',len(sat_hws_all))
+    plot_sat_hw_histogram(sat_hws_all, 0.5)
+
+spacing_thres = ...
+sat_hw_thres = ...
+
+#take the average exclusind the outliers
+jam_den = 1000 / mean(...) / lane_width
+sat_flow = 3600 / mean(...) / lane_width
+print('jam density per meter width',jam_den,'/km/m')
+print('saturation flow per meter width',sat_flow,'/h/m')
