@@ -237,9 +237,10 @@ def find_queues(agents_dict,cycles,standstill,dist_thres):
     return queues
 
 def compute_jam_spacing(queues,lane_width):
-    if len(queues) == 0:
-        return print('no queue')
     spacings = []
+    if len(queues) == 0:
+        print('no queue')
+        return spacings
     for q in queues.keys():
         it = iter(queues[q].items())
         _, current_pos = next(it)
@@ -249,9 +250,10 @@ def compute_jam_spacing(queues,lane_width):
     return spacings
 
 def compute_sat_hw(queues,pass_time_dict,lane_width,thres):
-    if len(queues) == 0:
-        return print('no queue')
     sat_hws = []
+    if len(queues) == 0:
+        print('no queue')
+        return sat_hws
     for q in queues.keys():
         pass_time_queue = {}
         for id in queues[q].keys():
