@@ -1,1 +1,1 @@
-# bikez_traffic_analysis
+# BikeZ-ETH traffic characteristic analysis framework
