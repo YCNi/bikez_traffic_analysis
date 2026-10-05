@@ -90,7 +90,7 @@ def plot_headway_log_survival(values, max_value, bin_size, hw_thres=5):
     plt.tight_layout()
     plt.show()
 
-def plot_headway_pdf(values, max_value, bin_size):
+def plot_headway_pdf(values, max_value, bin_size, output_directory):
 
     values = np.asarray(values)
 
@@ -113,9 +113,10 @@ def plot_headway_pdf(values, max_value, bin_size):
     plt.ylabel("Probability Density")
     plt.grid(alpha=0.3)
     plt.tight_layout()
+    plt.savefig(output_directory + "headway_pdf.png")
     plt.show()
 
-def plot_speed_histogram(values, bin_size):
+def plot_max_speed_histogram(values, bin_size, output_directory):
     values = np.asarray(values)
     max_value = np.max(values)
 
@@ -130,11 +131,12 @@ def plot_speed_histogram(values, bin_size):
 
     # Plot
     plt.figure(figsize=(6, 4))
-    plt.bar(x, counts, width=bin_size, edgecolor='black', alpha=0.7)
-    plt.xlabel("Speed (m/s)")
+    plt.bar(x, counts, width=bin_size, facecolor='blue', edgecolor='black', alpha=0.7)
+    plt.xlabel("Maximum speed (m/s)")
     plt.ylabel("Count")
     plt.grid(alpha=0.3)
     plt.tight_layout()
+    plt.savefig(output_directory + "max_speed_histogram.png")
     plt.show()
 
 def smooth(a_list, window_size):
@@ -345,7 +347,7 @@ def get_decel_profiles(agents_dict,queues,standstill,d_speed_thres,window_size=1
                 decel[id] = None
     return decel
 
-def plot_acceleration_histogram(values, bin_size):
+def plot_acceleration_histogram(values, bin_size, output_directory):
     values = np.asarray(values)
     max_value = np.max(values)
 
@@ -365,9 +367,10 @@ def plot_acceleration_histogram(values, bin_size):
     plt.ylabel("Count")
     plt.grid(alpha=0.3)
     plt.tight_layout()
+    plt.savefig(output_directory + "acceleration_histogram.png")
     plt.show()
 
-def plot_deceleration_histogram(values, bin_size):
+def plot_deceleration_histogram(values, bin_size, output_directory):
     values = np.asarray(values)
     min_value = np.min(values)
 
@@ -387,9 +390,10 @@ def plot_deceleration_histogram(values, bin_size):
     plt.ylabel("Count")
     plt.grid(alpha=0.3)
     plt.tight_layout()
+    plt.savefig(output_directory + "deceleration_histogram.png")
     plt.show()
 
-def plot_jam_spacing_histogram(values, bin_size):
+def plot_jam_spacing_histogram(values, bin_size, output_directory):
     values = np.asarray(values)
     max_value = np.max(values)
 
@@ -409,9 +413,10 @@ def plot_jam_spacing_histogram(values, bin_size):
     plt.ylabel("Count")
     plt.grid(alpha=0.3)
     plt.tight_layout()
+    plt.savefig(output_directory + "jam_spacing_histogram.png")
     plt.show()
 
-def plot_sat_hw_histogram(values, bin_size):
+def plot_sat_hw_histogram(values, bin_size, output_directory):
     values = np.asarray(values)
     max_value = np.max(values)
 
@@ -431,4 +436,51 @@ def plot_sat_hw_histogram(values, bin_size):
     plt.ylabel("Count")
     plt.grid(alpha=0.3)
     plt.tight_layout()
+    plt.savefig(output_directory + "sat_hw_histogram.png")
+    plt.show()
+
+def plot_lat_acc_histogram(values, bin_size, output_directory):
+    values = np.asarray(values)
+    max_value = np.max(values)
+
+    # Define bins
+    bins = np.arange(0, max(max_value + bin_size , 3.0), bin_size)
+
+    # Compute histogram
+    counts, edges = np.histogram(values, bins=bins)
+
+    # Bin centers
+    x = (edges[:-1] + edges[1:]) / 2
+
+    # Plot
+    plt.figure(figsize=(6, 4))
+    plt.bar(x, counts, width=bin_size, facecolor='blue', edgecolor='black', alpha=0.7)
+    plt.xlabel("Lateral acceleration (m/s2)")
+    plt.ylabel("Count")
+    plt.grid(alpha=0.3)
+    plt.tight_layout()
+    plt.savefig(output_directory + "lat_acceleration_histogram.png")
+    plt.show()
+
+def plot_lat_speed_histogram(values, bin_size, output_directory):
+    values = np.asarray(values)
+    max_value = np.max(values)
+
+    # Define bins
+    bins = np.arange(0, max(max_value + bin_size , 3.0), bin_size)
+
+    # Compute histogram
+    counts, edges = np.histogram(values, bins=bins)
+
+    # Bin centers
+    x = (edges[:-1] + edges[1:]) / 2
+
+    # Plot
+    plt.figure(figsize=(6, 4))
+    plt.bar(x, counts, width=bin_size, facecolor='blue', edgecolor='black', alpha=0.7)
+    plt.xlabel("Lateral speed (m/s)")
+    plt.ylabel("Count")
+    plt.grid(alpha=0.3)
+    plt.tight_layout()
+    plt.savefig(output_directory + "lat_speed_histogram.png")
     plt.show()

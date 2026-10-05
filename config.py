@@ -1,0 +1,31 @@
+
+import pickle
+
+from tools import find_segment_role
+
+location = 2
+v_type = 'bikes' # bikes or vehicles
+dates = ['2025-06-16','2025-06-17']
+time_slots = ['AM1','AM2','AM3','AM4','AM5','AM6','PM1','PM2','PM3','PM4','PM5','PM6']
+# movement = None
+segment = 'Lagerstr'
+bound = 'EB'
+intersection_type = 'signalized' # signalized or unsignalized
+
+file_directory = "C:\\Users\\yingni\\Documents\\BikeZ_data_published\\"
+
+registry = pickle.load(open(file_directory +"registry_files\\registry_location" + repr(location) + ".pkl", 'rb'))
+geometry_store = registry['geometry_store']
+segment_registry = registry['segment_registry']
+movement_registry = registry['movement_registry']
+
+segment_bound = segment + '_' + bound
+segment_role = find_segment_role(movement_registry,segment_bound)
+print(segment_role)
+is_forward = segment_registry[segment_bound]['is_forward']
+
+output_directory = "C:\\Users\\yingni\\Documents\\BikeZ_data_output\\location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\"
+
+print('geometry_store',geometry_store.keys())
+print('segment_registry',segment_registry.keys())
+print('movement_registry',movement_registry.keys())

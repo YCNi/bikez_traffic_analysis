@@ -257,6 +257,7 @@ def main_lat_acc_period(lat_speed,overtake,dt,acc_thres):
             "end_index": v_end + start_index,
             "speed_gain": speed_gain,
             "duration": duration,
+            "max_lat_speed":v[v_end],
             "mean_acceleration": mean_acc
         })
 
@@ -281,7 +282,7 @@ def lat_accel_to_max(lat_speed):
     return acc
 
 def analyze_lat_acc(agents_dict,combined_overtakes):
-    best_acc = {}
+    best_lat_acc = {}
     for id in combined_overtakes:
         i = 1
         for overtake in combined_overtakes[id]:
@@ -290,15 +291,37 @@ def analyze_lat_acc(agents_dict,combined_overtakes):
             if len(agents_dict[id]['smooth_speed_lat']) > 0:
                 best_period, _ = main_lat_acc_period(agents_dict[id]['smooth_speed_lat'],overtake,0.1,-0.1)
                 acc1 = best_period['mean_acceleration']
-                print(id,i,best_period)
+                #print(id,i,best_period)
                 acc2 = lat_accel_to_max(agents_dict[id]['smooth_speed_lat'])
             if acc1 is None and acc2 is None:
                 continue
             elif acc1 is None:
-                best_acc[id,i] = acc2
+                best_lat_acc[id,i] = acc2
             elif acc2 is None:
-                best_acc[id,i] = acc1
+                best_lat_acc[id,i] = acc1
             else:
-                best_acc[id,i] = min(acc1,acc2)
+                best_lat_acc[id,i] = min(acc1,acc2)
         i += 1
-    return best_acc
+    return best_lat_acc
+
+def analyze_max_lat_speed(agents_dict,combined_overtakes):
+    max_lat_speed = {}
+    for id in combined_overtakes:
+        i = 1
+        for overtake in combined_overtakes[id]:
+            v1 = None
+            v2 = None
+            if len(agents_dict[id]['smooth_speed_lat']) > 0:
+                best_period, _ = main_lat_acc_period(agents_dict[id]['smooth_speed_lat'],overtake,0.1,-0.1)
+                v1 = best_period['max_lat_speed']
+                v2 = max(agents_dict[id]['smooth_speed_lat'])
+            if v1 is None and v2 is None:
+                continue
+            elif v1 is None:
+                max_lat_speed[id,i] = v2
+            elif v2 is None:
+                max_lat_speed[id,i] = v1
+            else:
+                max_lat_speed[id,i] = min(v1,v2)
+        i += 1
+    return max_lat_speed
