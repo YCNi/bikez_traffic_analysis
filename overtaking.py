@@ -205,7 +205,7 @@ def main_lat_acc_period(lat_speed,overtake,dt,acc_thres):
     warm_up = 10
     start_index = max(overtake[1] - warm_up , int(window_size/2))
     end_index = min(overtake[2] , len(lat_speed) - 1 - int(window_size/2))
-    print(start_index,end_index)
+    # print(start_index,end_index)
     if dir == 'l':
         lat_speed_trim = [lat_speed[i] for i in range(start_index,end_index+1)]
     else:
@@ -284,7 +284,6 @@ def lat_accel_to_max(lat_speed):
 def analyze_lat_acc(agents_dict,combined_overtakes):
     best_lat_acc = {}
     for id in combined_overtakes:
-        i = 1
         for overtake in combined_overtakes[id]:
             acc1 = None
             acc2 = None
@@ -293,21 +292,19 @@ def analyze_lat_acc(agents_dict,combined_overtakes):
                 acc1 = best_period['mean_acceleration']
                 #print(id,i,best_period)
                 acc2 = lat_accel_to_max(agents_dict[id]['smooth_speed_lat'])
-            if acc1 is None and acc2 is None:
-                continue
-            elif acc1 is None:
-                best_lat_acc[id,i] = acc2
+            if acc1 is not None or acc2 is not None:
+                best_lat_acc[id] = []
+            if acc1 is None:
+                best_lat_acc[id].append(acc2)
             elif acc2 is None:
-                best_lat_acc[id,i] = acc1
+                best_lat_acc[id].append(acc1)
             else:
-                best_lat_acc[id,i] = min(acc1,acc2)
-        i += 1
+                best_lat_acc[id].append(min(acc1, acc2))
     return best_lat_acc
 
 def analyze_max_lat_speed(agents_dict,combined_overtakes):
     max_lat_speed = {}
     for id in combined_overtakes:
-        i = 1
         for overtake in combined_overtakes[id]:
             v1 = None
             v2 = None
@@ -315,13 +312,12 @@ def analyze_max_lat_speed(agents_dict,combined_overtakes):
                 best_period, _ = main_lat_acc_period(agents_dict[id]['smooth_speed_lat'],overtake,0.1,-0.1)
                 v1 = best_period['max_lat_speed']
                 v2 = max(agents_dict[id]['smooth_speed_lat'])
-            if v1 is None and v2 is None:
-                continue
+            if v1 is not None or v2 is not None:
+                max_lat_speed[id] = []
             elif v1 is None:
-                max_lat_speed[id,i] = v2
+                max_lat_speed[id].append(v2)
             elif v2 is None:
-                max_lat_speed[id,i] = v1
+                max_lat_speed[id].append(v1)
             else:
-                max_lat_speed[id,i] = min(v1,v2)
-        i += 1
+                max_lat_speed[id].append(min(v1,v2))
     return max_lat_speed

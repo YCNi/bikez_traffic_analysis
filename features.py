@@ -55,7 +55,7 @@ def compute_headways(agents_dict,dist_thres,standstill,reverse_agents):
                 headway[id,ego_time] = (leader, hw)
     return headway
 
-def plot_headway_log_survival(values, max_value, bin_size, hw_thres=5):
+def plot_headway_log_survival(values, max_value, bin_size, hw_thres, output_directory):
 
     values = np.asarray(values)
 
@@ -88,6 +88,7 @@ def plot_headway_log_survival(values, max_value, bin_size, hw_thres=5):
     plt.ylabel(r"$\log_{10}(1-\mathrm{CDF})$")
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
+    plt.savefig(output_directory + "headway_log_survival.png")
     plt.show()
 
 def plot_headway_pdf(values, max_value, bin_size, output_directory):
@@ -173,9 +174,9 @@ def compute_max_speed(agents_dict,headway,hw_thres,standstill,reverse_agents):
             time = agents_dict[id]['time'][i]
             if agents_dict[id]['smooth_speed_lon'][i] <= 0:
                 continue
-            if standstill[id] is not None:
-                if agents_dict[id]['time'][i] > standstill[id][0] and agents_dict[id]['time'][i] < standstill[id][1]:
-                    continue
+            #if standstill[id] is not None:
+                #if agents_dict[id]['time'][i] > standstill[id][0] and agents_dict[id]['time'][i] < standstill[id][1]:
+                    #continue
             if (id,time) in headway.keys():
                 if headway[id,time][1] <= hw_thres:
                     continue
@@ -241,7 +242,7 @@ def find_queues(agents_dict,cycles,standstill,dist_thres):
 def compute_jam_spacing(queues,lane_width):
     spacings = []
     if len(queues) == 0:
-        print('no queue')
+        # print('no queue')
         return spacings
     for q in queues.keys():
         it = iter(queues[q].items())
@@ -254,7 +255,7 @@ def compute_jam_spacing(queues,lane_width):
 def compute_sat_hw(queues,pass_time_dict,lane_width,thres):
     sat_hws = []
     if len(queues) == 0:
-        print('no queue')
+        # print('no queue')
         return sat_hws
     for q in queues.keys():
         pass_time_queue = {}

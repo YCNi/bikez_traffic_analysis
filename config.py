@@ -3,14 +3,15 @@ import pickle
 
 from tools import find_segment_role
 
-location = 2
+location = 13
 v_type = 'bikes' # bikes or vehicles
-dates = ['2025-06-16','2025-06-17']
-time_slots = ['AM1','AM2','AM3','AM4','AM5','AM6','PM1','PM2','PM3','PM4','PM5','PM6']
+dates = ['2025-09-30'] # '2025-06-16','2025-06-17'
+time_slots = ['PM1'] # 'AM1','AM2','AM3','AM4','AM5','AM6','PM1','PM2','PM3','PM4','PM5','PM6'
 # movement = None
-segment = 'Lagerstr'
-bound = 'EB'
+segment = 'BaslerstrE'
+bound = 'WB'
 intersection_type = 'signalized' # signalized or unsignalized
+lane_id = 'b' # 'b' for bike lane or numbers for car lanes
 
 file_directory = "C:\\Users\\yingni\\Documents\\BikeZ_data_published\\"
 
@@ -21,11 +22,15 @@ movement_registry = registry['movement_registry']
 
 segment_bound = segment + '_' + bound
 segment_role = find_segment_role(movement_registry,segment_bound)
-print(segment_role)
+#print(segment_role)
 is_forward = segment_registry[segment_bound]['is_forward']
+if lane_id == 'b':
+    lane_width = segment_registry[segment_bound]['bike_lane']['w_bike']
+else:
+    lane_width = 1 # no normalization
 
 output_directory = "C:\\Users\\yingni\\Documents\\BikeZ_data_output\\location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\"
 
-print('geometry_store',geometry_store.keys())
-print('segment_registry',segment_registry.keys())
-print('movement_registry',movement_registry.keys())
+#print('geometry_store',geometry_store.keys())
+#print('segment_registry',segment_registry.keys())
+#print('movement_registry',movement_registry.keys())
