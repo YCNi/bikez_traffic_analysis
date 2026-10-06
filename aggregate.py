@@ -106,8 +106,6 @@ def aggregate_results():
             print('number of maximum lateral speed values',len(max_lat_speed_all))
             plot_lat_speed_histogram(max_lat_speed_all, 0.1, output_directory)
 
-        print('average headway',mean(headway_all),'s')
-        print('average maximum speed',mean(max_speed_all),'m/s')
         print('average lateral acceleration',mean(lat_acc_all),'m/s^2')
         print('average maximum lateral speed',mean(max_lat_speed_all),'m/s')
 

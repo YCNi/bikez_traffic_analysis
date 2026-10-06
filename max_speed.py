@@ -38,9 +38,9 @@ def compute_max_speed_for_all(headway_thres):
             max_speed_values_all.extend(max_speed_values)
 
     print('number of maximum speeds',len(max_speed_values_all))
-    print(mean(max_speed_values_all))
+    print('mean maximum speed:',mean(max_speed_values_all))
     plot_max_speed_histogram(max_speed_values_all, 0.25, output_directory)
 
 if __name__ == "__main__":
     print("Computing maximum speeds...")
-    compute_max_speed_for_all(headway_thres=0)
+    compute_max_speed_for_all(headway_thres=8)

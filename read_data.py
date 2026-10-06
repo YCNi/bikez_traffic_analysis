@@ -19,9 +19,9 @@ def read_data(df):
         agents[id].segment.append(df['segment_id'][i])
         agents[id].pos_lon.append(df['s_native'][i])
         agents[id].pos_lat.append(df['d_native'][i])
-        agents[id].speed_lon.append(df['s_dot'][i]/3.6)
+        agents[id].speed_lon.append(df['s_dot'][i])
         agents[id].acc_lon.append(df['s_ddot'][i])
-        agents[id].speed_lat.append(df['d_dot'][i]/3.6)
+        agents[id].speed_lat.append(df['d_dot'][i])
         agents[id].acc_lat.append(df['d_ddot'][i])
         agents[id].in_bike_lane.append(df['in_bike_lane'][i])
 

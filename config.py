@@ -6,7 +6,7 @@ from tools import find_segment_role
 location = 13
 v_type = 'bikes' # bikes or vehicles
 dates = ['2025-09-30'] # '2025-06-16','2025-06-17'
-time_slots = ['PM1'] # 'AM1','AM2','AM3','AM4','AM5','AM6','PM1','PM2','PM3','PM4','PM5','PM6'
+time_slots = ['PM1','PM2','PM3'] # 'AM1','AM2','AM3','AM4','AM5','AM6','PM1','PM2','PM3','PM4','PM5','PM6'
 # movement = None
 segment = 'BaslerstrE'
 bound = 'WB'
