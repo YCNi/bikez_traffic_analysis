@@ -3,14 +3,14 @@ import pickle
 
 from tools import find_segment_role
 
-location = 13
+location = 9
 v_type = 'bikes' # bikes or vehicles
-dates = ['2025-09-30'] # '2025-06-16','2025-06-17'
-time_slots = ['PM1','PM2','PM3'] # 'AM1','AM2','AM3','AM4','AM5','AM6','PM1','PM2','PM3','PM4','PM5','PM6'
+dates = ['2025-09-29'] # '2025-06-16','2025-06-17','2025-09-29','2025-09-30'
+time_slots = ['PM1','PM2','PM3','PM4','PM5','PM6'] # 'AM1','AM2','AM3','AM4','AM5','AM6','PM1','PM2','PM3','PM4','PM5','PM6'
 # movement = None
-segment = 'BaslerstrE'
+segment = 'Baslerstr'
 bound = 'WB'
-intersection_type = 'signalized' # signalized or unsignalized
+intersection_type = 'unsignalized' # signalized or unsignalized
 lane_id = 'b' # 'b' for bike lane or numbers for car lanes
 
 file_directory = "C:\\Users\\yingni\\Documents\\BikeZ_data_published\\"

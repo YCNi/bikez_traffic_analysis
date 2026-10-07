@@ -3,6 +3,7 @@ import numpy as np
 from statistics import mean
 import matplotlib.pyplot as plt
 from detection_functions import find_pass_time
+from scipy.stats import lognorm, norm
 
 def lateral_overlap(ego,leader):
     width = 0.8
@@ -88,7 +89,7 @@ def plot_headway_log_survival(values, max_value, bin_size, hw_thres, output_dire
     plt.ylabel(r"$\log_{10}(1-\mathrm{CDF})$")
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "headway_log_survival.png")
+    plt.savefig(output_directory + "headway_log_survival.pdf")
     plt.show()
 
 def plot_headway_pdf(values, max_value, bin_size, output_directory):
@@ -96,7 +97,7 @@ def plot_headway_pdf(values, max_value, bin_size, output_directory):
     values = np.asarray(values)
 
     # Keep values within the specified range
-    values = values[(values >= 0) & (values <= max_value)]
+    values = values[(values > 0) & (values <= max_value)]
 
     # Define bins
     bins = np.arange(0, max_value + bin_size, bin_size)
@@ -107,38 +108,57 @@ def plot_headway_pdf(values, max_value, bin_size, output_directory):
     # Bin centers
     x = (edges[:-1] + edges[1:]) / 2
 
+    # fit log normal distribution
+    shape, loc, scale = lognorm.fit(values, floc=0)
+    mu = np.log(scale)
+    sigma = shape
+    x_smooth = np.linspace(0.01, max_value, 500)
+    fitted_pdf = lognorm.pdf(x_smooth, shape, loc=loc, scale=scale)
+
     # Plot
     plt.figure(figsize=(6, 4))
-    plt.plot(x, pdf, marker='o', lw=1.5)
+    plt.plot(x, pdf, marker='o', lw=1.5, label="Empirical")
+    plt.plot(x_smooth, fitted_pdf, "r--", lw=2, label="Log-normal")
+    plt.legend(loc="upper right")
     plt.xlabel("Headway (s)")
     plt.ylabel("Probability Density")
     plt.grid(alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "headway_pdf.png")
+    plt.savefig(output_directory + "headway_pdf.pdf")
     plt.show()
 
-def plot_max_speed_histogram(values, bin_size, output_directory):
+    return mu, sigma
+
+def plot_max_speed_pdf(values, max_value, bin_size, output_directory):
     values = np.asarray(values)
-    max_value = np.max(values)
 
     # Define bins
     bins = np.arange(0, max_value + bin_size, bin_size)
 
     # Compute histogram
-    counts, edges = np.histogram(values, bins=bins)
+    pdf, edges = np.histogram(values, bins=bins, density=True)
 
     # Bin centers
     x = (edges[:-1] + edges[1:]) / 2
 
+    # fit log normal distribution
+    mu, sigma = norm.fit(values)
+    x_smooth = np.linspace(0.01, max_value, 500)
+    fitted_pdf = norm.pdf(x_smooth, loc=mu, scale=sigma)
+
     # Plot
     plt.figure(figsize=(6, 4))
-    plt.bar(x, counts, width=bin_size, facecolor='blue', edgecolor='black', alpha=0.7)
+    plt.plot(x, pdf, marker='o', lw=1.5, label="Empirical")
+    plt.plot(x_smooth, fitted_pdf, "r--", lw=2, label="Normal")
+    plt.legend(loc="upper right")
     plt.xlabel("Maximum speed (m/s)")
-    plt.ylabel("Count")
+    plt.ylabel("Probability Density")
     plt.grid(alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "max_speed_histogram.png")
+    plt.savefig(output_directory + "max_speed_histogram.pdf")
     plt.show()
+
+    return mu, sigma
 
 def smooth(a_list, window_size):
     smooth_list = []
@@ -348,12 +368,11 @@ def get_decel_profiles(agents_dict,queues,standstill,d_speed_thres,window_size=1
                 decel[id] = None
     return decel
 
-def plot_acceleration_histogram(values, bin_size, output_directory):
+def plot_acceleration_histogram(values, max_value, bin_size, output_directory):
     values = np.asarray(values)
-    max_value = np.max(values)
 
     # Define bins
-    bins = np.arange(0, max(max_value + bin_size , 3.0), bin_size)
+    bins = np.arange(0, max_value + bin_size, bin_size)
 
     # Compute histogram
     counts, edges = np.histogram(values, bins=bins)
@@ -368,15 +387,14 @@ def plot_acceleration_histogram(values, bin_size, output_directory):
     plt.ylabel("Count")
     plt.grid(alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "acceleration_histogram.png")
+    plt.savefig(output_directory + "acceleration_histogram.pdf")
     plt.show()
 
-def plot_deceleration_histogram(values, bin_size, output_directory):
+def plot_deceleration_histogram(values, min_value, bin_size, output_directory):
     values = np.asarray(values)
-    min_value = np.min(values)
 
     # Define bins
-    bins = np.arange(min(min_value - bin_size , -3.0), 0, bin_size)
+    bins = np.arange(min_value - bin_size, 0, bin_size)
 
     # Compute histogram
     counts, edges = np.histogram(values, bins=bins)
@@ -391,15 +409,14 @@ def plot_deceleration_histogram(values, bin_size, output_directory):
     plt.ylabel("Count")
     plt.grid(alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "deceleration_histogram.png")
+    plt.savefig(output_directory + "deceleration_histogram.pdf")
     plt.show()
 
-def plot_jam_spacing_histogram(values, bin_size, output_directory):
+def plot_jam_spacing_histogram(values, max_value, bin_size, output_directory):
     values = np.asarray(values)
-    max_value = np.max(values)
 
     # Define bins
-    bins = np.arange(0, max(max_value + bin_size , 10.0), bin_size)
+    bins = np.arange(0, max_value + bin_size, bin_size)
 
     # Compute histogram
     counts, edges = np.histogram(values, bins=bins)
@@ -414,15 +431,14 @@ def plot_jam_spacing_histogram(values, bin_size, output_directory):
     plt.ylabel("Count")
     plt.grid(alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "jam_spacing_histogram.png")
+    plt.savefig(output_directory + "jam_spacing_histogram.pdf")
     plt.show()
 
-def plot_sat_hw_histogram(values, bin_size, output_directory):
+def plot_sat_hw_histogram(values, max_value, bin_size, output_directory):
     values = np.asarray(values)
-    max_value = np.max(values)
 
     # Define bins
-    bins = np.arange(0, max(max_value + bin_size , 10.0), bin_size)
+    bins = np.arange(0, max_value + bin_size, bin_size)
 
     # Compute histogram
     counts, edges = np.histogram(values, bins=bins)
@@ -437,15 +453,14 @@ def plot_sat_hw_histogram(values, bin_size, output_directory):
     plt.ylabel("Count")
     plt.grid(alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "sat_hw_histogram.png")
+    plt.savefig(output_directory + "sat_hw_histogram.pdf")
     plt.show()
 
-def plot_lat_acc_histogram(values, bin_size, output_directory):
+def plot_lat_acc_histogram(values, max_value, bin_size, output_directory):
     values = np.asarray(values)
-    max_value = np.max(values)
 
     # Define bins
-    bins = np.arange(0, max(max_value + bin_size , 3.0), bin_size)
+    bins = np.arange(0, max_value + bin_size, bin_size)
 
     # Compute histogram
     counts, edges = np.histogram(values, bins=bins)
@@ -460,15 +475,14 @@ def plot_lat_acc_histogram(values, bin_size, output_directory):
     plt.ylabel("Count")
     plt.grid(alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "lat_acceleration_histogram.png")
+    plt.savefig(output_directory + "lat_acceleration_histogram.pdf")
     plt.show()
 
-def plot_lat_speed_histogram(values, bin_size, output_directory):
+def plot_lat_speed_histogram(values, max_value, bin_size, output_directory):
     values = np.asarray(values)
-    max_value = np.max(values)
 
     # Define bins
-    bins = np.arange(0, max(max_value + bin_size , 3.0), bin_size)
+    bins = np.arange(0, max_value + bin_size, bin_size)
 
     # Compute histogram
     counts, edges = np.histogram(values, bins=bins)
@@ -483,5 +497,5 @@ def plot_lat_speed_histogram(values, bin_size, output_directory):
     plt.ylabel("Count")
     plt.grid(alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "lat_speed_histogram.png")
+    plt.savefig(output_directory + "lat_speed_histogram.pdf")
     plt.show()

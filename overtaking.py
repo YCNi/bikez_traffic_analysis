@@ -314,7 +314,7 @@ def analyze_max_lat_speed(agents_dict,combined_overtakes):
                 v2 = max(agents_dict[id]['smooth_speed_lat'])
             if v1 is not None or v2 is not None:
                 max_lat_speed[id] = []
-            elif v1 is None:
+            if v1 is None:
                 max_lat_speed[id].append(v2)
             elif v2 is None:
                 max_lat_speed[id].append(v1)

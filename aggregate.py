@@ -1,11 +1,15 @@
 import pickle
 from statistics import mean
 from matplotlib import pyplot as plt
+import json
 
-from features import plot_headway_pdf, plot_jam_spacing_histogram, plot_lat_speed_histogram, plot_sat_hw_histogram, plot_acceleration_histogram, plot_deceleration_histogram, plot_max_speed_histogram, plot_lat_acc_histogram
+from features import  plot_jam_spacing_histogram, plot_lat_speed_histogram, plot_sat_hw_histogram, plot_acceleration_histogram, plot_deceleration_histogram, plot_lat_acc_histogram
 from config import location, v_type, dates, time_slots, output_directory, segment_role, lane_width
 
 def aggregate_results():
+
+    jam_spacing_max_thres = 6
+    sat_hw_max_thres = 5
 
     jam_spacing_all = []
     sat_hw_all = []
@@ -56,58 +60,109 @@ def aggregate_results():
 
     if segment_role == 'approach':
 
-        if len(jam_spacing_all) == 0:
+        total_jam_spacing_num = len(jam_spacing_all)
+        if total_jam_spacing_num == 0:
             print('no jam spacing')
+            jam_den = None
         else:
-            print('number of jam spacaings',len(jam_spacing_all))
-            plot_jam_spacing_histogram(jam_spacing_all, 0.5, output_directory)
+            print('number of jam spacaings',total_jam_spacing_num)
+            plot_jam_spacing_histogram(jam_spacing_all, 6, 0.25, output_directory)
+            jam_den = 1000 / mean([x for x in jam_spacing_all if x <= jam_spacing_max_thres]) / lane_width
 
-        if len(sat_hw_all) == 0:
+        total_sat_hw_num = len(sat_hw_all)
+        if total_sat_hw_num == 0:
             print('no saturation headway')
+            sat_flow = None
         else:
             print('number of saturation headways',len(sat_hw_all))
-            plot_sat_hw_histogram(sat_hw_all, 0.5, output_directory)
+            plot_sat_hw_histogram(sat_hw_all, 5, 0.25, output_directory)
+            sat_flow = 3600 / mean([x for x in sat_hw_all if x <= sat_hw_max_thres]) / lane_width
 
-        if len(dec_all) == 0:
+        total_dec_num = len(dec_all)
+        if total_dec_num == 0:
             print('no deceleration values')
+            mean_dec = None
+            min_dec = None
         else:
             print('number of deceleration values',len(dec_all))
-            plot_deceleration_histogram(dec_all, 0.1, output_directory)
+            plot_deceleration_histogram(dec_all, -3, 0.1, output_directory)
+            mean_dec = mean(dec_all)
+            min_dec = min(dec_all)
 
-        if len(acc_all) == 0:
+        total_acc_num = len(acc_all)
+        if total_acc_num == 0:
             print('no acceleration values')
+            mean_acc = None
+            max_acc = None
         else:
             print('number of acceleration values',len(acc_all))
-            plot_acceleration_histogram(acc_all, 0.1, output_directory)
-
-        jam_spacing_max_thres = 10
-        sat_hw_max_thres = 3
+            plot_acceleration_histogram(acc_all, 3, 0.1, output_directory)
+            mean_acc = mean(acc_all)
+            max_acc = max(acc_all)
 
         #take the average excluding the outliers
-        jam_den = 1000 / mean([x for x in jam_spacing_all if x <= jam_spacing_max_thres]) / lane_width
-        sat_flow = 3600 / mean([x for x in sat_hw_all if x <= sat_hw_max_thres]) / lane_width
+        
         print('jam density per meter width',jam_den,'/km/m')
         print('saturation flow per meter width',sat_flow,'/h/m')
+        print('average deceleration',mean_dec,'m/s^2')
+        print('average acceleration',mean_acc,'m/s^2')
 
-        print('average deceleration',mean(dec_all),'m/s^2')
-        print('average acceleration',mean(acc_all),'m/s^2')
+        with open(output_directory + "statistics_summary_" + repr(location) + "_" + v_type + ".json", "r", encoding="utf-8") as file:
+            summary = json.load(file)
+
+        summary["total jam spacing num"] = total_jam_spacing_num
+        summary["jam density (/km/m)"] = jam_den
+        summary["total saturation headway num"] = total_sat_hw_num
+        summary["saturation flow (/h/m)"] = sat_flow
+        summary["total decceleration num"] = total_dec_num
+        summary["minimum deceleration (m/s2)"] = min_dec
+        summary["average deceleration (m/s2)"] = mean_dec
+        summary["total acceleration num"] = total_acc_num
+        summary["maximum acceleration (m/s2)"] = max_acc
+        summary["average acceleration (m/s2)"] = mean_acc
+
+        with open(output_directory + "statistics_summary_" + repr(location) + "_" + v_type + ".json", "w", encoding="utf-8") as file:
+            json.dump(summary, file, indent=4)
 
     elif segment_role == 'departure':
 
-        if len(lat_acc_all) == 0:
+        total_lat_acc_num = len(lat_acc_all)
+        if total_lat_acc_num == 0:
             print('no lateral acceleration values')
+            mean_lat_acc = None
+            max_lat_acc = None
         else:
             print('number of lateral acceleration values',len(lat_acc_all))
-            plot_lat_acc_histogram(lat_acc_all, 0.1, output_directory)
+            plot_lat_acc_histogram(lat_acc_all, 2, 0.1, output_directory)
+            mean_lat_acc = mean(lat_acc_all)
+            max_lat_acc = max(lat_acc_all)
 
-        if len(max_lat_speed_all) == 0:
+        total_max_lat_speed_num = len(max_lat_speed_all)
+        if total_max_lat_speed_num == 0:
             print('no maximum lateral speed values')
+            mean_max_lat_speed = None
+            max_max_lat_speed = None
         else:
             print('number of maximum lateral speed values',len(max_lat_speed_all))
-            plot_lat_speed_histogram(max_lat_speed_all, 0.1, output_directory)
+            plot_lat_speed_histogram(max_lat_speed_all, 2, 0.1, output_directory)
+            mean_max_lat_speed = mean(max_lat_speed_all)
+            max_max_lat_speed = max(max_lat_speed_all)
 
-        print('average lateral acceleration',mean(lat_acc_all),'m/s^2')
-        print('average maximum lateral speed',mean(max_lat_speed_all),'m/s')
+        print('average lateral acceleration',mean_lat_acc,'m/s^2')
+        print('average maximum lateral speed',mean_max_lat_speed,'m/s')
+
+        with open(output_directory + "statistics_summary_" + repr(location) + "_" + v_type + ".json", "r", encoding="utf-8") as file:
+            summary = json.load(file)
+
+        summary["total lateral acceleration num"] = total_lat_acc_num
+        summary["maximum lateral acceleration (m/s2)"] = max_lat_acc
+        summary["average lateral acceleration (m/s2)"] = mean_lat_acc
+        summary["total maximum lateral speed num"] = total_max_lat_speed_num
+        summary["maximum maximum lateral speed (m/s)"] = max_max_lat_speed
+        summary["average maximum lateral speed (m/s)"] = mean_max_lat_speed
+
+        with open(output_directory + "statistics_summary_" + repr(location) + "_" + v_type + ".json", "w", encoding="utf-8") as file:
+            json.dump(summary, file, indent=4)
 
 if __name__ == "__main__":
     print("Aggregating results...")

@@ -67,8 +67,8 @@ def prepare_input():
 
             #%%
             agents_segment_dict = smooth_pos_speed(agents_segment_dict, window_size=10)
-            with open(output_directory + "agents_segment_dict_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "wb") as f:
-                pickle.dump(agents_segment_dict, f)
+            #with open(output_directory + "agents_segment_dict_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "wb") as f:
+                #pickle.dump(agents_segment_dict, f)
 
             #%%
             geom_key = segment_registry[segment_bound]['geometry_key']
@@ -96,7 +96,9 @@ def prepare_input():
                 agents_lane_dict = filter_in_bike_lane(agents_segment_dict)
             else:
                 agents_lane_dict = filter_car_lane(agents_segment_dict,lane_id=lane_id)
-
+            with open(output_directory + "agents_lane_dict_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "wb") as f:
+                pickle.dump(agents_lane_dict, f)
+            
             #%%
             if segment_role == 'approach' and intersection_type == 'signalized':
                 pass_time_dict, pass_hw = find_passhw_thres(agents_lane_dict,stop_line,standstill,plot=False)
@@ -109,8 +111,7 @@ def prepare_input():
 
             #%%
             dist_thres = 25
-            headway = compute_headways(agents_segment_dict, dist_thres, standstill, reverse_parking_agents)
-            #headway = compute_headways(agents_lane_dict, dist_thres, standstill, reverse_parking_agents)
+            headway = compute_headways(agents_lane_dict, dist_thres, standstill, reverse_parking_agents)
             with open(output_directory + "headway_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "wb") as f:
                 pickle.dump(headway, f)
 
