@@ -74,7 +74,7 @@ def aggregate_results():
             print('no saturation headway')
             sat_flow = None
         else:
-            print('number of saturation headways',len(sat_hw_all))
+            print('number of saturation headways',total_sat_hw_num)
             plot_sat_hw_histogram(sat_hw_all, 5, 0.25, output_directory)
             sat_flow = 3600 / mean([x for x in sat_hw_all if x <= sat_hw_max_thres]) / lane_width
 
@@ -84,7 +84,7 @@ def aggregate_results():
             mean_dec = None
             min_dec = None
         else:
-            print('number of deceleration values',len(dec_all))
+            print('number of deceleration values',total_dec_num)
             plot_deceleration_histogram(dec_all, -3, 0.1, output_directory)
             mean_dec = mean(dec_all)
             min_dec = min(dec_all)
@@ -95,7 +95,7 @@ def aggregate_results():
             mean_acc = None
             max_acc = None
         else:
-            print('number of acceleration values',len(acc_all))
+            print('number of acceleration values',total_acc_num)
             plot_acceleration_histogram(acc_all, 3, 0.1, output_directory)
             mean_acc = mean(acc_all)
             max_acc = max(acc_all)
@@ -132,7 +132,7 @@ def aggregate_results():
             mean_lat_acc = None
             max_lat_acc = None
         else:
-            print('number of lateral acceleration values',len(lat_acc_all))
+            print('number of lateral acceleration values',total_lat_acc_num)
             plot_lat_acc_histogram(lat_acc_all, 2, 0.1, output_directory)
             mean_lat_acc = mean(lat_acc_all)
             max_lat_acc = max(lat_acc_all)
@@ -143,7 +143,7 @@ def aggregate_results():
             mean_max_lat_speed = None
             max_max_lat_speed = None
         else:
-            print('number of maximum lateral speed values',len(max_lat_speed_all))
+            print('number of maximum lateral speed values',total_max_lat_speed_num)
             plot_lat_speed_histogram(max_lat_speed_all, 2, 0.1, output_directory)
             mean_max_lat_speed = mean(max_lat_speed_all)
             max_max_lat_speed = max(max_lat_speed_all)
