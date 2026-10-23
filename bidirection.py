@@ -15,7 +15,103 @@ agg_period = 30
 det_pos = 175
 low_flow = 10 * 120
 
-def passing(time_list, pos_list, speed_list, det_pos):
+Some speed drop larger than max speed
+How to make sure the speed drop is due to crossing
+
+def find_crossing_events(agents_segment_dict):
+    forward_agents = {}
+    backward_agents = {}
+    
+    # Step 1: Classify agents into forward and backward based on net displacement
+    for aid, data in agents_segment_dict.items():
+        times = np.array(data['time'])
+        lons = np.array(data['pos_lon'])
+        
+        if len(times) < 2:
+            continue
+        
+        if lons[-1] > lons[0]:
+            forward_agents[aid] = (times, lons)
+        else:
+            backward_agents[aid] = (times, lons)
+
+    crossing_events = {}
+
+    # Step 2: Compare each forward agent with each backward agent
+    for f_id, (f_time, f_lon) in forward_agents.items():
+        # Fast lookup mapping for time -> position
+        f_time_to_lon = dict(zip(f_time, f_lon))
+
+        crossing_events[f_id] = {}
+        
+        for b_id, (b_time, b_lon) in backward_agents.items():
+            b_time_to_lon = dict(zip(b_time, b_lon))
+            
+            # Find exact overlapping timestamps where both bikes exist
+            common_times = np.intersect1d(f_time, b_time)
+            
+            if len(common_times) < 2:
+                continue
+                
+            # Extract positions at the shared timestamps
+            pos_f = np.array([f_time_to_lon[t] for t in common_times])
+            pos_b = np.array([b_time_to_lon[t] for t in common_times])
+            
+            # Compute position difference: pos_forward - pos_backward
+            diff = pos_f - pos_b
+            
+            # Step 3: Detect sign changes and grab the timestamp right after
+            sign_changes = np.where(np.diff(np.signbit(diff)))[0]
+            
+            for idx in sign_changes:
+                # common_times[idx + 1] is the exact timestamp right *after* they cross
+                t_after = common_times[idx + 1]
+                pos_after = pos_f[idx + 1]
+                if pos_after > 140 and pos_after < 200:
+                    crossing_events[f_id][b_id] = (float(t_after), pos_after)
+
+    return crossing_events
+
+def calculate_crossing_speeds(agents_segment_dict, crossing_events):
+
+    crossing_dec_speeds = {}
+
+    for f_id, backward_dict in crossing_events.items():
+        if f_id not in agents_segment_dict or not backward_dict:
+            continue
+
+        f_times = np.array(agents_segment_dict[f_id]['time'])
+        f_speeds = np.array(agents_segment_dict[f_id]['smooth_speed_lon'])
+        
+        if len(f_times) == 0 or len(f_speeds) == 0:
+            continue
+        
+        crossing_dec_speeds[f_id] = {}
+        
+        for b_id, event_data in backward_dict.items():
+            # Unpack the crossing event tuple (time, pos)
+            c_time, c_pos = event_data
+
+            mask = f_times <= c_time
+            if not np.any(mask):
+                continue
+                
+            valid_speeds = f_speeds[mask]
+            # Remove any potential NaNs just in case
+            valid_speeds = valid_speeds[np.isfinite(valid_speeds)]
+            
+            if len(valid_speeds) == 0:
+                continue
+                
+            max_speed = float(np.max(valid_speeds))
+            min_speed = float(np.min(valid_speeds))
+            speed_drop = max_speed - min_speed
+            
+            crossing_dec_speeds[f_id][b_id] = (max_speed, speed_drop)
+    
+    return crossing_dec_speeds
+
+def passing_det_pos(time_list, pos_list, speed_list, det_pos):
     dir = None
     t = None
     v = None
@@ -30,6 +126,21 @@ def passing(time_list, pos_list, speed_list, det_pos):
             v = speed_list[i+1]
     return dir, t, v
 
+def plot_pos_lon_crossings(agents_dict,crossing_events,range_tuple=None):
+    plt.figure(figsize=(16, 10))
+    for id in agents_dict.keys():
+        plt.scatter(agents_dict[id]['time'], agents_dict[id]['pos_lon'], c='b', s=2)
+    for f_id in crossing_events:
+        for b_id in crossing_events[f_id]:
+            plt.scatter(crossing_events[f_id][b_id][0],crossing_events[f_id][b_id][1], c='r', s=5)
+    plt.xlabel('Time (s)')
+    plt.ylabel('Longitudinal position (m)')
+    if range_tuple != None:
+        plt.xlim([range_tuple[0], range_tuple[1]])
+        plt.ylim([range_tuple[2], range_tuple[3]])
+    #plt.title('Position along the segment')
+    plt.show()
+
 def analyse_bidirectional_flow():
 
     print('Location:',location)
@@ -42,6 +153,7 @@ def analyse_bidirectional_flow():
     flow_forward = []
     flow_backward = []
     avg_speed = []
+    speed_drops = []
 
     for d in dates:
 
@@ -79,9 +191,22 @@ def analyse_bidirectional_flow():
 
             #plot_pos_lon(agents_lane_dict)
 
-            # collect crossing point
+            # get crossing times and store into a list of tuple
+            crossing_events = find_crossing_events(agents_lane_dict)
+
+            plot_pos_lon_crossings(agents_lane_dict,crossing_events)
+
+            # get speed drops for every crossing
+            crossing_dec_speeds = calculate_crossing_speeds(agents_lane_dict, crossing_events)
+
+            for f_id in crossing_dec_speeds:
+                for b_id in crossing_dec_speeds[f_id]:
+                    (max_speed, speed_drop) = crossing_dec_speeds[f_id][b_id]
+                    speed_drops.append((max_speed, speed_drop))
+
+            # collect crossing det pos time
             for id in agents_lane_dict:
-                dir, pass_time, pass_speed = passing(agents_lane_dict[id]['time'], agents_lane_dict[id]['pos_lon'], agents_lane_dict[id]['smooth_speed_lon'], det_pos)
+                dir, pass_time, pass_speed = passing_det_pos(agents_lane_dict[id]['time'], agents_lane_dict[id]['pos_lon'], agents_lane_dict[id]['smooth_speed_lon'], det_pos)
                 if dir is not None:
                     passings[pass_time] = (dir,pass_speed)
 
@@ -107,7 +232,17 @@ def analyse_bidirectional_flow():
                     avg_speed.append(mean(speeds))
                 t += agg_period
     
-    return flow_forward, flow_backward, avg_speed
+    return speed_drops, flow_forward, flow_backward, avg_speed
+
+def plot_speed_drops(speed_drops):
+    plt.figure(figsize=(6, 4))
+    plt.scatter([speed_drops[i][0] for i in range(len(speed_drops))], [speed_drops[i][1] for i in range(len(speed_drops))], color='black')
+    plt.xlabel("Maximum speed (m/s)")
+    plt.ylabel("Speed drop (m/s)")
+    plt.grid(alpha=0.3)
+    plt.tight_layout()
+    #plt.savefig(output_directory + "bidirectional_speed_drops.pdf")
+    plt.show()
 
 def exclude_low_flow(flow_forward, flow_backward, avg_speed):
     filtered_flow_forward = []
@@ -120,7 +255,7 @@ def exclude_low_flow(flow_forward, flow_backward, avg_speed):
             filtered_avg_speed.append(avg_speed[i])
     return filtered_flow_forward, filtered_flow_backward, filtered_avg_speed
 
-def plot_counterflow_effect(filtered_flow_forward,filtered_flow_backward,filtered_avg_speed):
+def plot_ratio_counterflow(filtered_flow_forward,filtered_flow_backward,filtered_avg_speed):
     flow_sum = [filtered_flow_forward[i] + filtered_flow_backward[i] for i in range(len(filtered_flow_forward))]
     forward_ratio = [filtered_flow_forward[i] / flow_sum[i] for i in range(len(filtered_flow_forward))]
 
@@ -155,8 +290,9 @@ def plot_counterflow_effect(filtered_flow_forward,filtered_flow_backward,filtere
 
 if __name__ == "__main__":
     print("Analysing bidirectional flow...")
-    flow_forward, flow_backward, avg_speed = analyse_bidirectional_flow()
-    filtered_flow_forward, filtered_flow_backward, filtered_avg_speed = exclude_low_flow(flow_forward, flow_backward, avg_speed)
-    plot_counterflow_effect(filtered_flow_forward, filtered_flow_backward, filtered_avg_speed)
+    speed_drops, flow_forward, flow_backward, avg_speed = analyse_bidirectional_flow()
+    plot_speed_drops(speed_drops)
+    #filtered_flow_forward, filtered_flow_backward, filtered_avg_speed = exclude_low_flow(flow_forward, flow_backward, avg_speed)
+    #plot_ratio_counterflow(filtered_flow_forward, filtered_flow_backward, filtered_avg_speed)
 
 # careful analysis of speed and flow with Edie's definition

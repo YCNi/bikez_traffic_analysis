@@ -15,7 +15,7 @@ from features import compute_headways, plot_headway_log_survival, smooth_pos_spe
 from overtaking import analyze_max_lat_speed, find_overtakings, analyze_lat_acc
 from config import location, v_type, dates, time_slots, segment_bound, segment_role, file_directory, intersection_type, geometry_store, segment_registry, movement_registry, is_forward, lane_id, lane_width, output_directory
 
-def prepare_input():
+def prepare_feature():
 
     print('Location:',location)
     print('Vehicle type:',v_type)
@@ -41,7 +41,6 @@ def prepare_input():
 
             #%%
             agents = read_data(df)
-            print('In total:',len(agents),'agents')
 
             #%%
             min_x = min([min(agents[id].x_list) for id in agents])
@@ -73,11 +72,11 @@ def prepare_input():
             #%%
             geom_key = segment_registry[segment_bound]['geometry_key']
             if segment_role == 'approach' and intersection_type == 'signalized':
-                stop_line = geometry_store[geom_key]['s_stop'] # segment or segment_bound
+                stop_line = geometry_store[geom_key]['s_stop'] # 's_stop' or 's_change'
                 if is_forward == False:
                     stop_line = -1 * stop_line
             elif segment_role == 'approach' and intersection_type == 'unsignalized':
-                stop_line = geometry_store[geom_key]['s_yield'] # segment or segment_bound
+                stop_line = geometry_store[geom_key]['s_yield']
                 if is_forward == False:
                     stop_line = -1 * stop_line
             else:
@@ -96,13 +95,14 @@ def prepare_input():
                 agents_lane_dict = filter_in_bike_lane(agents_segment_dict)
             else:
                 agents_lane_dict = filter_car_lane(agents_segment_dict,lane_id=lane_id)
+            print('In total:',len(agents_lane_dict),'agents in lane')
             with open(output_directory + "agents_lane_dict_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "wb") as f:
                 pickle.dump(agents_lane_dict, f)
             
             #%%
             if segment_role == 'approach' and intersection_type == 'signalized':
                 pass_time_dict, pass_hw = find_passhw_thres(agents_lane_dict,stop_line,standstill,plot=False)
-                pass_hw_thres = 3
+                pass_hw_thres = 5
                 cycles = find_cycles(pass_time_dict,pass_hw,pass_hw_thres)
                 # print(cycles)
                 #plot_pos_lon_cycles(agents_lane_dict,stop_line,standstill,cycles)
@@ -117,7 +117,10 @@ def prepare_input():
 
             #%%
             if segment_role == 'approach' and intersection_type == 'signalized':
-                queues = find_queues(agents_lane_dict,cycles,standstill,dist_thres=5)
+                if v_type == 'bikes':
+                    queues = find_queues(agents_lane_dict,cycles,standstill,dist_thres=5)
+                elif v_type == 'vehicles':
+                    queues = find_queues(agents_lane_dict,cycles,standstill,dist_thres=15)
 
             #%%
             if segment_role == 'approach' and intersection_type == 'signalized':
@@ -165,5 +168,5 @@ def prepare_input():
                     pickle.dump(max_lat_speed_values, f)
 
 if __name__ == "__main__":
-    print("Preparing input data...")
-    prepare_input()
+    print("Preparing feature...")
+    prepare_feature()

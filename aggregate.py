@@ -8,7 +8,10 @@ from config import location, v_type, dates, time_slots, output_directory, segmen
 
 def aggregate_results():
 
-    jam_spacing_max_thres = 6
+    if v_type == 'bikes':
+        jam_spacing_max_thres = 5
+    elif v_type == 'vehicles':
+        jam_spacing_max_thres = 15
     sat_hw_max_thres = 5
 
     jam_spacing_all = []
