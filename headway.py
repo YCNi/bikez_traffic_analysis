@@ -21,11 +21,11 @@ def determine_headway_thres():
             time_slot = time_slots[j]
             print(date,time_slot)
 
-            with open(output_directory + "headway_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "rb") as f:
+            with open(output_directory + "headway_" + date + "_" + time_slot + ".pkl", "rb") as f:
                 headway = pickle.load(f)
             headway_values = [hw[1] for hw in headway.values() if hw is not None]
 
-            with open(output_directory + "headway_values_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "wb") as f:
+            with open(output_directory + "headway_values_" + date + "_" + time_slot + ".pkl", "wb") as f:
                 pickle.dump(headway_values, f)
 
             headway_values_all.extend(headway_values)
@@ -53,7 +53,7 @@ def determine_headway_thres():
         "headway log-normal sigma": sigma
     }
 
-    with open(output_directory + "statistics_summary_" + repr(location) + "_" + v_type + ".json", "w", encoding="utf-8") as file:
+    with open(output_directory + "statistics_summary.json", "w", encoding="utf-8") as file:
         json.dump(summary, file, indent=4)
 
 if __name__ == "__main__":

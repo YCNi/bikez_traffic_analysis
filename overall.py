@@ -6,6 +6,7 @@ import json
 from features import plot_headway_log_survival, plot_headway_pdf, plot_lat_speed_histogram, plot_acceleration_histogram, plot_deceleration_histogram, plot_lat_acc_histogram, plot_max_speed_pdf
 
 v_type = 'bikes'
+lanes = ['b']
 
 output_directory = "C:\\Users\\yingni\\Documents\\BikeZ_data_output\\overall\\" + v_type + "\\"
 
@@ -22,11 +23,12 @@ headway_values_all = []
 
 for location in strings_overall.keys():
     for segment_bound in strings_overall[location].keys():
-        for date in strings_overall[location][segment_bound].keys():
-            for time_slot in strings_overall[location][segment_bound][date]:
-                with open("C:\\Users\\yingni\\Documents\\BikeZ_data_output\\location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\" + "headway_values_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "rb") as f:
-                    headway_values = pickle.load(f)
-                headway_values_all.extend(headway_values)
+        for lane_id in lanes:
+            for date in strings_overall[location][segment_bound].keys():
+                for time_slot in strings_overall[location][segment_bound][date]:
+                    with open("C:\\Users\\yingni\\Documents\\BikeZ_data_output\\location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\lane_" + repr(lane_id) + "\\" + "headway_values_" + date + "_" + time_slot + ".pkl", "rb") as f:
+                        headway_values = pickle.load(f)
+                    headway_values_all.extend(headway_values)
 
 headway_thres = 8
 
@@ -50,14 +52,15 @@ dec_all = []
 
 for location in strings_approach.keys():
     for segment_bound in strings_approach[location].keys():
-        for date in strings_approach[location][segment_bound].keys():
-            for time_slot in strings_approach[location][segment_bound][date]:
-                with open("C:\\Users\\yingni\\Documents\\BikeZ_data_output\\location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\" + "dec_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "rb") as f:
-                    dec = pickle.load(f)
-                dec_all.extend(dec)
-                with open("C:\\Users\\yingni\\Documents\\BikeZ_data_output\\location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\" + "acc_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "rb") as f:
-                    acc = pickle.load(f)
-                acc_all.extend(acc)
+        for lane_id in lanes:
+            for date in strings_approach[location][segment_bound].keys():
+                for time_slot in strings_approach[location][segment_bound][date]:
+                    with open("C:\\Users\\yingni\\Documents\\BikeZ_data_output\\location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\lane_" + repr(lane_id) + "\\" + "dec_" + date + "_" + time_slot + ".pkl", "rb") as f:
+                        dec = pickle.load(f)
+                    dec_all.extend(dec)
+                    with open("C:\\Users\\yingni\\Documents\\BikeZ_data_output\\location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\lane_" + repr(lane_id) + "\\" + "acc_" + date + "_" + time_slot + ".pkl", "rb") as f:
+                        acc = pickle.load(f)
+                    acc_all.extend(acc)
 
 total_dec_num = len(dec_all)
 print('number of deceleration values',total_dec_num)
@@ -86,17 +89,18 @@ max_lat_speed_all = []
 
 for location in strings_departure.keys():
     for segment_bound in strings_departure[location].keys():
-        for date in strings_departure[location][segment_bound].keys():
-            for time_slot in strings_departure[location][segment_bound][date]:
-                with open("C:\\Users\\yingni\\Documents\\BikeZ_data_output\\location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\" + "max_speed_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "rb") as f:
-                    max_speed = pickle.load(f)
-                max_speed_all.extend(max_speed)
-                with open("C:\\Users\\yingni\\Documents\\BikeZ_data_output\\location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\" + "lat_acc_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "rb") as f:
-                    lat_acc = pickle.load(f)
-                lat_acc_all.extend(lat_acc)
-                with open("C:\\Users\\yingni\\Documents\\BikeZ_data_output\\location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\" + "max_lat_speed_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "rb") as f:
-                    max_lat_speed = pickle.load(f)
-                max_lat_speed_all.extend(max_lat_speed)
+        for lane_id in lanes:
+            for date in strings_departure[location][segment_bound].keys():
+                for time_slot in strings_departure[location][segment_bound][date]:
+                    with open("C:\\Users\\yingni\\Documents\\BikeZ_data_output\\location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\lane_" + repr(lane_id) + "\\" + "max_speed_" + date + "_" + time_slot + ".pkl", "rb") as f:
+                        max_speed = pickle.load(f)
+                    max_speed_all.extend(max_speed)
+                    with open("C:\\Users\\yingni\\Documents\\BikeZ_data_output\\location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\lane_" + repr(lane_id) + "\\" + "lat_acc_" + date + "_" + time_slot + ".pkl", "rb") as f:
+                        lat_acc = pickle.load(f)
+                    lat_acc_all.extend(lat_acc)
+                    with open("C:\\Users\\yingni\\Documents\\BikeZ_data_output\\location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\lane_" + repr(lane_id) + "\\" + "max_lat_speed_" + date + "_" + time_slot + ".pkl", "rb") as f:
+                        max_lat_speed = pickle.load(f)
+                    max_lat_speed_all.extend(max_lat_speed)
 
 total_max_speed_num = len(max_speed_all)
 print('number of maximum speeds',total_max_speed_num)

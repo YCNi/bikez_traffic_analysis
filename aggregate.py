@@ -4,7 +4,7 @@ from matplotlib import pyplot as plt
 import json
 
 from features import  plot_jam_spacing_histogram, plot_lat_speed_histogram, plot_sat_hw_histogram, plot_acceleration_histogram, plot_deceleration_histogram, plot_lat_acc_histogram
-from config import location, v_type, dates, time_slots, output_directory, segment_role, lane_width
+from config import v_type, dates, time_slots, output_directory, segment_role, lane_width
 
 def aggregate_results():
 
@@ -13,6 +13,8 @@ def aggregate_results():
     elif v_type == 'vehicles':
         jam_spacing_max_thres = 15
     sat_hw_max_thres = 5
+    dec_min_threshold = -5
+    acc_max_threshold = 5
 
     jam_spacing_all = []
     sat_hw_all = []
@@ -35,29 +37,29 @@ def aggregate_results():
 
             if segment_role == 'approach':
 
-                with open(output_directory + "jam_spacing_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "rb") as f:
+                with open(output_directory + "jam_spacing_" + date + "_" + time_slot + ".pkl", "rb") as f:
                     jam_spacings = pickle.load(f)
                 jam_spacing_all.extend(jam_spacings)
 
-                with open(output_directory + "sat_hw_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "rb") as f:
+                with open(output_directory + "sat_hw_" + date + "_" + time_slot + ".pkl", "rb") as f:
                     sat_hws = pickle.load(f)
                 sat_hw_all.extend(sat_hws)
 
-                with open(output_directory + "dec_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "rb") as f:
+                with open(output_directory + "dec_" + date + "_" + time_slot + ".pkl", "rb") as f:
                     dec_values = pickle.load(f)
                 dec_all.extend(dec_values)
 
-                with open(output_directory + "acc_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "rb") as f:
+                with open(output_directory + "acc_" + date + "_" + time_slot + ".pkl", "rb") as f:
                     acc_values = pickle.load(f)
                 acc_all.extend(acc_values)
 
             elif segment_role == 'departure':
 
-                with open(output_directory + "lat_acc_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "rb") as f:
+                with open(output_directory + "lat_acc_" + date + "_" + time_slot + ".pkl", "rb") as f:
                     lat_acc_values = pickle.load(f)
                 lat_acc_all.extend(lat_acc_values)
 
-                with open(output_directory + "max_lat_speed_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "rb") as f:
+                with open(output_directory + "max_lat_speed_" + date + "_" + time_slot + ".pkl", "rb") as f:
                     max_lat_speed_values = pickle.load(f)
                 max_lat_speed_all.extend(max_lat_speed_values)
 
@@ -69,7 +71,7 @@ def aggregate_results():
             jam_den = None
         else:
             print('number of jam spacaings',total_jam_spacing_num)
-            plot_jam_spacing_histogram(jam_spacing_all, 6, 0.25, output_directory)
+            plot_jam_spacing_histogram(jam_spacing_all, jam_spacing_max_thres, 0.25, output_directory)
             jam_den = 1000 / mean([x for x in jam_spacing_all if x <= jam_spacing_max_thres]) / lane_width
 
         total_sat_hw_num = len(sat_hw_all)
@@ -78,7 +80,7 @@ def aggregate_results():
             sat_flow = None
         else:
             print('number of saturation headways',total_sat_hw_num)
-            plot_sat_hw_histogram(sat_hw_all, 5, 0.25, output_directory)
+            plot_sat_hw_histogram(sat_hw_all, sat_hw_max_thres, 0.25, output_directory)
             sat_flow = 3600 / mean([x for x in sat_hw_all if x <= sat_hw_max_thres]) / lane_width
 
         total_dec_num = len(dec_all)
@@ -88,7 +90,7 @@ def aggregate_results():
             min_dec = None
         else:
             print('number of deceleration values',total_dec_num)
-            plot_deceleration_histogram(dec_all, -3, 0.1, output_directory)
+            plot_deceleration_histogram(dec_all, dec_min_threshold, 0.1, output_directory)
             mean_dec = mean(dec_all)
             min_dec = min(dec_all)
 
@@ -99,7 +101,7 @@ def aggregate_results():
             max_acc = None
         else:
             print('number of acceleration values',total_acc_num)
-            plot_acceleration_histogram(acc_all, 3, 0.1, output_directory)
+            plot_acceleration_histogram(acc_all, acc_max_threshold, 0.1, output_directory)
             mean_acc = mean(acc_all)
             max_acc = max(acc_all)
 
@@ -110,7 +112,7 @@ def aggregate_results():
         print('average deceleration',mean_dec,'m/s^2')
         print('average acceleration',mean_acc,'m/s^2')
 
-        with open(output_directory + "statistics_summary_" + repr(location) + "_" + v_type + ".json", "r", encoding="utf-8") as file:
+        with open(output_directory + "statistics_summary.json", "r", encoding="utf-8") as file:
             summary = json.load(file)
 
         summary["total jam spacing num"] = total_jam_spacing_num
@@ -124,7 +126,7 @@ def aggregate_results():
         summary["maximum acceleration (m/s2)"] = max_acc
         summary["average acceleration (m/s2)"] = mean_acc
 
-        with open(output_directory + "statistics_summary_" + repr(location) + "_" + v_type + ".json", "w", encoding="utf-8") as file:
+        with open(output_directory + "statistics_summary.json", "w", encoding="utf-8") as file:
             json.dump(summary, file, indent=4)
 
     elif segment_role == 'departure':
@@ -154,7 +156,7 @@ def aggregate_results():
         print('average lateral acceleration',mean_lat_acc,'m/s^2')
         print('average maximum lateral speed',mean_max_lat_speed,'m/s')
 
-        with open(output_directory + "statistics_summary_" + repr(location) + "_" + v_type + ".json", "r", encoding="utf-8") as file:
+        with open(output_directory + "statistics_summary.json", "r", encoding="utf-8") as file:
             summary = json.load(file)
 
         summary["total lateral acceleration num"] = total_lat_acc_num
@@ -164,7 +166,7 @@ def aggregate_results():
         summary["maximum maximum lateral speed (m/s)"] = max_max_lat_speed
         summary["average maximum lateral speed (m/s)"] = mean_max_lat_speed
 
-        with open(output_directory + "statistics_summary_" + repr(location) + "_" + v_type + ".json", "w", encoding="utf-8") as file:
+        with open(output_directory + "statistics_summary.json", "w", encoding="utf-8") as file:
             json.dump(summary, file, indent=4)
 
 if __name__ == "__main__":

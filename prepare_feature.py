@@ -13,14 +13,20 @@ from filter import filter_in_bike_lane, filter_in_segment, filter_car_lane
 from detection_functions import detect_standstill, find_cycles, find_passhw_thres, find_reverse_parking, manual_clean_cycles
 from features import compute_headways, plot_headway_log_survival, smooth_pos_speed, find_queues, compute_jam_spacing, compute_sat_hw, get_decel_profiles, get_accel_profiles
 from overtaking import analyze_max_lat_speed, find_overtakings, analyze_lat_acc
-from config import location, v_type, dates, time_slots, segment_bound, segment_role, file_directory, intersection_type, geometry_store, segment_registry, movement_registry, is_forward, lane_id, lane_width, output_directory
+from config import location, v_type, lane_id, dates, time_slots, segment_bound, segment_role, file_directory, intersection_type, geometry_store, segment_registry, movement_registry, is_forward, lane_id, lane_width, output_directory
 
 def prepare_feature():
 
     print('Location:',location)
     print('Vehicle type:',v_type)
     print('Segment:',segment_bound)
-    print('lane width',lane_width,'m')
+    print('Lane:',lane_id)
+    if lane_id == 'b':
+        print('lane width',lane_width,'m')
+
+    if segment_role == None:
+        print('Please specify the segment role in the config.')
+        return "Terminated"
 
     #%%
     for d in dates:
@@ -55,13 +61,13 @@ def prepare_feature():
 
             #%%
             agents_segment_dict = filter_in_segment(agents,segment_bound,is_forward)
-            # plot_2D_segment(agents,segment_bound,(min_x,max_x,min_y,max_y))
+            #plot_2D_segment(agents,segment_bound,(min_x,max_x,min_y,max_y))
             #plot_2D_segment_in_bike_lane(agents,segment_bound,(min_x,max_x,min_y,max_y))
             # plot_pos_lon(agents_segment_dict)
 
             #%%
             reverse_parking_agents = find_reverse_parking(agents_segment_dict)
-            with open(output_directory + "reverse_parking_agents_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "wb") as f:
+            with open(output_directory + "reverse_parking_agents_" + date + "_" + time_slot + ".pkl", "wb") as f:
                 pickle.dump(reverse_parking_agents, f)
 
             #%%
@@ -72,7 +78,7 @@ def prepare_feature():
             #%%
             geom_key = segment_registry[segment_bound]['geometry_key']
             if segment_role == 'approach' and intersection_type == 'signalized':
-                stop_line = geometry_store[geom_key]['s_stop'] # 's_stop' or 's_change'
+                stop_line = geometry_store[geom_key]['s_quaibr_west_T2_stop'] # 's_stop' or 's_change'
                 if is_forward == False:
                     stop_line = -1 * stop_line
             elif segment_role == 'approach' and intersection_type == 'unsignalized':
@@ -81,9 +87,9 @@ def prepare_feature():
                     stop_line = -1 * stop_line
             else:
                 stop_line = max([max(agents_segment_dict[id]['smooth_pos_lon']) for id in agents_segment_dict]) # to be updated
-            standstill = detect_standstill(agents_segment_dict, reverse_parking_agents, stop_line, max_queue_length=60, time_thres=2, fluc_thres=0.3, dist_thres=2)
+            standstill = detect_standstill(agents_segment_dict, reverse_parking_agents, stop_line, max_queue_length=100, time_thres=2, fluc_thres=0.3, dist_thres=2)
             #plot_pos_lon_standstill(agents_segment_dict,stop_line,standstill)
-            with open(output_directory + "standstill_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "wb") as f:
+            with open(output_directory + "standstill_" + date + "_" + time_slot + ".pkl", "wb") as f:
                 pickle.dump(standstill, f)
 
             #%%
@@ -95,8 +101,8 @@ def prepare_feature():
                 agents_lane_dict = filter_in_bike_lane(agents_segment_dict)
             else:
                 agents_lane_dict = filter_car_lane(agents_segment_dict,lane_id=lane_id)
-            print('In total:',len(agents_lane_dict),'agents in lane')
-            with open(output_directory + "agents_lane_dict_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "wb") as f:
+            print(len(agents_lane_dict),'agents in lane')
+            with open(output_directory + "agents_lane_dict_" + date + "_" + time_slot + ".pkl", "wb") as f:
                 pickle.dump(agents_lane_dict, f)
             
             #%%
@@ -112,7 +118,7 @@ def prepare_feature():
             #%%
             dist_thres = 25
             headway = compute_headways(agents_lane_dict, dist_thres, standstill, reverse_parking_agents)
-            with open(output_directory + "headway_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "wb") as f:
+            with open(output_directory + "headway_" + date + "_" + time_slot + ".pkl", "wb") as f:
                 pickle.dump(headway, f)
 
             #%%
@@ -125,10 +131,10 @@ def prepare_feature():
             #%%
             if segment_role == 'approach' and intersection_type == 'signalized':
                 jam_spacings = compute_jam_spacing(queues,lane_width)
-                with open(output_directory + "jam_spacing_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "wb") as f:
+                with open(output_directory + "jam_spacing_" + date + "_" + time_slot + ".pkl", "wb") as f:
                     pickle.dump(jam_spacings, f)
                 sat_hws = compute_sat_hw(queues,pass_time_dict,lane_width,pass_hw_thres)
-                with open(output_directory + "sat_hw_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "wb") as f:
+                with open(output_directory + "sat_hw_" + date + "_" + time_slot + ".pkl", "wb") as f:
                     pickle.dump(sat_hws, f)
 
             #%%
@@ -138,10 +144,10 @@ def prepare_feature():
                 acc_profiles = get_accel_profiles(agents_lane_dict,queues,standstill,d_speed_thres,window_size=10)
                 #plot_pos_lon_acc_dec(agents_lane_dict,stop_line,standstill,acc_profiles,dec_profiles)
                 dec = [dec_profiles[id][t] for id in dec_profiles.keys() if dec_profiles[id] is not None for t in dec_profiles[id].keys()]
-                with open(output_directory + "dec_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "wb") as f:
+                with open(output_directory + "dec_" + date + "_" + time_slot + ".pkl", "wb") as f:
                     pickle.dump(dec, f)
                 acc = [acc_profiles[id][t] for id in acc_profiles.keys() if acc_profiles[id] is not None for t in acc_profiles[id].keys()]
-                with open(output_directory + "acc_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "wb") as f:
+                with open(output_directory + "acc_" + date + "_" + time_slot + ".pkl", "wb") as f:
                     pickle.dump(acc, f)
                 """if len(dec) > 0:
                     #print('deceleration values',dec)
@@ -151,7 +157,7 @@ def prepare_feature():
                     plot_acceleration_histogram(acc,0.1)"""
 
             #%%
-            if segment_role == 'departure':
+            if segment_role == 'departure' and v_type == 'bikes':
                 overtakings = find_overtakings(agents_segment_dict,reverse_parking_agents,standstill)
                 #plot_lon_pos_overtaking(agents_segment_dict,overtakings)
                 #tid = 20
@@ -160,11 +166,11 @@ def prepare_feature():
                 #plot_overtake_behavior(agents_segment_dict,tid,overtakings[tid][event_num])
                 lat_acc = analyze_lat_acc(agents_segment_dict,overtakings)
                 lat_acc_values = [abs(lat_acc[tid][event_num]) for tid in lat_acc.keys() for event_num in range(len(lat_acc[tid]))]
-                with open(output_directory + "lat_acc_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "wb") as f:
+                with open(output_directory + "lat_acc_" + date + "_" + time_slot + ".pkl", "wb") as f:
                     pickle.dump(lat_acc_values, f)
                 max_lat_speed = analyze_max_lat_speed(agents_segment_dict,overtakings)
                 max_lat_speed_values = [abs(max_lat_speed[tid][event_num]) for tid in max_lat_speed.keys() for event_num in range(len(max_lat_speed[tid]))]
-                with open(output_directory + "max_lat_speed_" + repr(location) + "_" + v_type + "_" + date + "_" + time_slot + ".pkl", "wb") as f:
+                with open(output_directory + "max_lat_speed_" + date + "_" + time_slot + ".pkl", "wb") as f:
                     pickle.dump(max_lat_speed_values, f)
 
 if __name__ == "__main__":
