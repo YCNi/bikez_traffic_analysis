@@ -1,6 +1,8 @@
 
 from matplotlib import pyplot as plt
 
+from features import in_standstill
+
 def plot_2D_raw(agents,range_tuple):
     for id in agents.keys():
         plt.scatter(agents[id].x_list, agents[id].y_list, c='b', s=2)
@@ -136,8 +138,8 @@ def plot_pos_lon_standstill(agents_dict,stop_line,standstill,range_tuple=None):
     for id in agents_dict.keys():
         colors = []
         for i in range(len(agents_dict[id]['pos_lon'])):
-            if standstill[id] is not None:
-                if agents_dict[id]['time'][i] >= standstill[id][0] and agents_dict[id]['time'][i] <= standstill[id][1]:
+            if len(standstill[id]) > 0:
+                if in_standstill(agents_dict[id]['time'][i],standstill[id]) == True:
                     colors.append('r')
                 else:
                     colors.append('b')
@@ -158,8 +160,8 @@ def plot_pos_lon_individual(agents_dict, id, stop_line,standstill,range_tuple=No
     plt.figure(figsize=(16, 10))
     colors = []
     for i in range(len(agents_dict[id]['pos_lon'])):
-        if standstill[id] is not None:
-            if agents_dict[id]['time'][i] >= standstill[id][0] and agents_dict[id]['time'][i] <= standstill[id][1]:
+        if len(standstill[id]) > 0:
+            if in_standstill(agents_dict[id]['time'][i],standstill[id]) == True:
                 colors.append('r')
             else:
                 colors.append('b')
@@ -181,8 +183,8 @@ def plot_pos_lon_cycles(agents_dict, stop_line,standstill,cycles,range_tuple=Non
     for id in agents_dict.keys():
         colors = []
         for i in range(len(agents_dict[id]['pos_lon'])):
-            if standstill[id] is not None:
-                if agents_dict[id]['time'][i] >= standstill[id][0] and agents_dict[id]['time'][i] <= standstill[id][1]:
+            if len(standstill[id]) > 0:
+                if in_standstill(agents_dict[id]['time'][i],standstill[id]) == True:
                     colors.append('r')
                 else:
                     colors.append('b')
@@ -218,8 +220,8 @@ def plot_pos_lon_acc_dec(agents_dict,stop_line,standstill,accel,decel,range_tupl
                 if decel[id] is not None:
                     if agents_dict[id]['time'][i] >= decel_start and agents_dict[id]['time'][i] <= decel_end:
                         colors[i] = 'y'
-            if standstill[id] is not None:
-                if agents_dict[id]['time'][i] >= standstill[id][0] and agents_dict[id]['time'][i] <= standstill[id][1]:
+            if len(standstill[id]) > 0:
+                if in_standstill(agents_dict[id]['time'][i],standstill[id]) == True:
                     colors[i] = 'r'
             if (id in accel) == True:
                 if accel[id] is not None:

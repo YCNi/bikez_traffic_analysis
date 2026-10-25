@@ -9,8 +9,10 @@ from config import v_type, dates, time_slots, output_directory, segment_role, la
 def aggregate_results():
 
     if v_type == 'bikes':
+        jam_spacing_min_thres = 0
         jam_spacing_max_thres = 5
     elif v_type == 'vehicles':
+        jam_spacing_min_thres = 5
         jam_spacing_max_thres = 15
     sat_hw_max_thres = 5
     dec_min_threshold = -5
@@ -72,7 +74,7 @@ def aggregate_results():
         else:
             print('number of jam spacaings',total_jam_spacing_num)
             plot_jam_spacing_histogram(jam_spacing_all, jam_spacing_max_thres, 0.25, output_directory)
-            jam_den = 1000 / mean([x for x in jam_spacing_all if x <= jam_spacing_max_thres]) / lane_width
+            jam_den = 1000 / mean([x for x in jam_spacing_all if x <= jam_spacing_max_thres and x >= jam_spacing_min_thres]) / lane_width
 
         total_sat_hw_num = len(sat_hw_all)
         if total_sat_hw_num == 0:

@@ -5,8 +5,11 @@ import matplotlib.pyplot as plt
 from detection_functions import find_pass_time
 from scipy.stats import lognorm, norm
 
-def lateral_overlap(ego,leader):
-    width = 0.8
+def lateral_overlap(ego,leader,v_type):
+    if v_type == 'bikes':
+        width = 0.8
+    elif v_type == 'vehicles':
+        width = 1.5
     if ego >= leader:
         if ego - width/2 < leader + width/2:
             return True
@@ -18,7 +21,15 @@ def lateral_overlap(ego,leader):
         else:
             return False
 
-def compute_headways(agents_dict,dist_thres,standstill,reverse_agents):
+def in_standstill(time,standstill_periods):
+    in_standstill_bool = False
+    for (ps,pe) in standstill_periods:
+        if time > ps and time < pe:
+            in_standstill_bool = True
+            return in_standstill_bool
+    return in_standstill_bool
+
+def compute_headways(agents_dict,v_type,look_ahead,standstill,reverse_agents):
     headway = {}
     for id in agents_dict.keys():
         if id in reverse_agents:
@@ -27,8 +38,8 @@ def compute_headways(agents_dict,dist_thres,standstill,reverse_agents):
             ego_time = agents_dict[id]['time'][i]
             if agents_dict[id]['smooth_speed_lon'][i] <= 0:
                 continue
-            if standstill[id] is not None:
-                if ego_time > standstill[id][0] and ego_time < standstill[id][1]:
+            if len(standstill[id]) > 0:
+                if in_standstill(ego_time,standstill[id]) == True:
                     continue
             leader = None
             min_spacing = float('inf')
@@ -41,16 +52,16 @@ def compute_headways(agents_dict,dist_thres,standstill,reverse_agents):
                     time_index = agents_dict[other_id]['time'].index(ego_time)
                     other_lon_pos = agents_dict[other_id]['smooth_pos_lon'][time_index]
                     spacing = other_lon_pos - agents_dict[id]['smooth_pos_lon'][i]
-                    if spacing > 0 and spacing <= dist_thres:
-                        if lateral_overlap(agents_dict[id]['smooth_pos_lat'][i],agents_dict[other_id]['smooth_pos_lat'][time_index]):
+                    if spacing > 0 and spacing <= look_ahead:
+                        if lateral_overlap(agents_dict[id]['smooth_pos_lat'][i],agents_dict[other_id]['smooth_pos_lat'][time_index],v_type):
                             if leader is None or spacing < min_spacing:
                                 min_spacing = spacing
                                 leader = other_id
             if leader is None:
                 continue
             else:
-                if standstill[leader] is not None:
-                    if ego_time > standstill[leader][0] and ego_time < standstill[leader][1]:
+                if len(standstill[leader]) > 0:
+                    if in_standstill(ego_time,standstill[leader]) == True:
                         continue
                 hw = min_spacing / agents_dict[id]['smooth_speed_lon'][i]
                 headway[id,ego_time] = (leader, hw)
@@ -194,9 +205,9 @@ def compute_max_speed(agents_dict,headway,hw_thres,standstill,reverse_agents):
             time = agents_dict[id]['time'][i]
             if agents_dict[id]['smooth_speed_lon'][i] <= 0:
                 continue
-            #if standstill[id] is not None:
-                #if agents_dict[id]['time'][i] > standstill[id][0] and agents_dict[id]['time'][i] < standstill[id][1]:
-                    #continue
+            if len(standstill[id]) > 0:
+                if in_standstill(time,standstill[id]) == True:
+                    continue
             if (id,time) in headway.keys():
                 if headway[id,time][1] <= hw_thres:
                     continue
@@ -211,21 +222,21 @@ def overlaps(a, b):
 def find_queues(agents_dict,cycles,standstill,dist_thres):
     queues = {}
     queueing_veh = []
-    # what if they standstill more than once (oversaturated)
     for i in range(len(cycles)-1):
         cycle_start_end = (cycles[i], cycles[i+1])
         queue_pos = {}
         for id in agents_dict.keys():
             if (id in queueing_veh) == True:
                 continue
-            if standstill[id] is None:
+            if len(standstill[id]) == 0:
                 continue
-            if overlaps(standstill[id], cycle_start_end) == True:
-                if (standstill[id][0] in agents_dict[id]['time']) == False or (standstill[id][1] in agents_dict[id]['time']) == False:
-                    continue
-                start_index = agents_dict[id]['time'].index(standstill[id][0])
-                end_index = agents_dict[id]['time'].index(standstill[id][1]) + 1
-                queue_pos[id] = max([agents_dict[id]['smooth_pos_lon'][j] for j in range(start_index,end_index)])
+            for (ps,pe) in standstill[id]:
+                if overlaps((ps,pe), cycle_start_end) == True:
+                    if (ps in agents_dict[id]['time']) == False or (pe in agents_dict[id]['time']) == False:
+                        continue
+                    start_index = agents_dict[id]['time'].index(ps)
+                    end_index = agents_dict[id]['time'].index(pe) + 1
+                    queue_pos[id] = max([agents_dict[id]['smooth_pos_lon'][j] for j in range(start_index,end_index)])
         if len(queue_pos) > 0:
             queue_pos_sort = dict(sorted(queue_pos.items(), key=lambda item: item[1], reverse=True))
             it = iter(queue_pos_sort.items())
@@ -259,7 +270,7 @@ def find_queues(agents_dict,cycles,standstill,dist_thres):
         del queues[i]
     return queues
 
-def compute_jam_spacing(queues,lane_width):
+def compute_jam_spacing(queues):
     spacings = []
     if len(queues) == 0:
         # print('no queue')
@@ -272,7 +283,7 @@ def compute_jam_spacing(queues,lane_width):
             current_pos = pos
     return spacings
 
-def compute_sat_hw(queues,pass_time_dict,lane_width,thres):
+def compute_sat_hw(queues,pass_time_dict,thres):
     sat_hws = []
     if len(queues) == 0:
         # print('no queue')
@@ -317,11 +328,11 @@ def find_accel_end(speed,start,thres,window_size=10):
                 break
     return end_index
 
-def get_accel_profiles(agents_dict,queues,standstill,d_speed_thres,window_size=10):
+def get_accel_profiles(agents_dict,standstill,d_speed_thres,window_size=10):
     accel = {}
-    for q in queues.keys():
-        for id in queues[q].keys():
-            accel_start = find_accel_start(agents_dict[id]['time'],standstill[id][1])
+    for id in agents_dict.keys():
+        if len(standstill[id]) > 0:
+            accel_start = find_accel_start(agents_dict[id]['time'],standstill[id][-1][1])
             accel_end = find_accel_end(agents_dict[id]['smooth_speed_lon'],accel_start,d_speed_thres,window_size)
             if accel_start is not None and accel_end is not None:
                 accel[id] = {agents_dict[id]['time'][i]: agents_dict[id]['acc_lon'][i] for i in range(accel_start,accel_end+1)}
@@ -356,11 +367,11 @@ def find_decel_start(speed,end,thres,window_size=10):
             #break
     return start_index
 
-def get_decel_profiles(agents_dict,queues,standstill,d_speed_thres,window_size=10):
+def get_decel_profiles(agents_dict,standstill,d_speed_thres,window_size=10):
     decel = {}
-    for q in queues.keys():
-        for id in queues[q].keys():
-            decel_end = find_decel_end(agents_dict[id]['time'],standstill[id][0])
+    for id in agents_dict.keys():
+        if len(standstill[id]) > 0:
+            decel_end = find_decel_end(agents_dict[id]['time'],standstill[id][0][0])
             decel_start = find_decel_start(agents_dict[id]['smooth_speed_lon'],decel_end,d_speed_thres,window_size)
             if decel_start is not None and decel_end is not None:
                 decel[id] = {agents_dict[id]['time'][i]: agents_dict[id]['acc_lon'][i] for i in range(decel_start,decel_end+1)}

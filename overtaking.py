@@ -61,10 +61,14 @@ def remove_standstill(overtakes, standstill):
         t = overtake['time']
         id1 = overtake['overtaker']
         id2 = overtake['overtaken']
-        if standstill[id1] is not None and standstill[id1][0] <= t:
-            continue
-        if standstill[id2] is not None and standstill[id2][0] <= t:
-            continue
+        if len(standstill[id1]) > 0:
+            for (ps,pe) in standstill[id1]:
+                if ps <= t:
+                    continue
+        if len(standstill[id2]) > 0:
+            for (ps,pe) in standstill[id2]:
+                if ps <= t:
+                    continue
         filtered_overtakes.append(overtake)
     return filtered_overtakes
 

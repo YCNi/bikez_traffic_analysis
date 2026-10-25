@@ -79,7 +79,8 @@ def large_decrease(arr):
 def detect_standstill(agents_dict,reverse_parking_agents,stop_line,max_queue_length,time_thres,fluc_thres,dist_thres):
     standstill = {}
     for id in agents_dict.keys():
-        standstill[id] = None
+        #standstill[id] = None
+        standstill[id] = []
 
         if (id in reverse_parking_agents) == True:
             continue
@@ -105,8 +106,16 @@ def detect_standstill(agents_dict,reverse_parking_agents,stop_line,max_queue_len
                     if times[i-1] - times[standstill_start] >= time_thres and monoton_increase(pos_lons[standstill_start:i]) == False and monoton_decrease(pos_lons[standstill_start:i]) == False and large_decrease(pos_lons[standstill_start:i]) == False:
                         standstill_periods.append((times[standstill_start], times[i-1]))
                     standstill_start = None
-        
-        if len(standstill_periods) == 1:
+
+        if len(standstill_periods) > 0:
+            standstill[id].append(standstill_periods[0])
+            if len(standstill_periods) > 1:
+                for i in range(1,len(standstill_periods)):
+                    if standstill_periods[i][0] - standstill[id][-1][1] <= dist_thres:
+                        standstill[id][-1] = (standstill[id][-1][0],standstill_periods[i][1])
+                    else:
+                        standstill[id].append(standstill_periods[i])
+        """if len(standstill_periods) == 1:
             standstill[id] = standstill_periods[0]
         elif len(standstill_periods) > 1:
             # how to include standstills at different times
@@ -117,7 +126,7 @@ def detect_standstill(agents_dict,reverse_parking_agents,stop_line,max_queue_len
                 else:
                     ps = standstill_periods[i+1][0]
                     pe = standstill_periods[i+1][1]
-            standstill[id] = (ps, pe)
+            standstill[id] = (ps, pe)"""
 
     return standstill
 
