@@ -51,25 +51,23 @@ def compute_approach_attributes(d_speed_thres = 0.1):
                 queues = find_queues(agents_lane_dict,cycles,standstill,dist_thres=15)
 
             jam_spacings = compute_jam_spacing(queues)
-            with open(output_directory + "jam_spacing_" + date + "_" + time_slot + ".pkl", "wb") as f:
-                pickle.dump(jam_spacings, f)
             jam_spacing_all.extend(jam_spacings)
             sat_hws = compute_sat_hw(queues,pass_time_dict)
-            with open(output_directory + "sat_hw_" + date + "_" + time_slot + ".pkl", "wb") as f:
-                pickle.dump(sat_hws, f)
             sat_hw_all.extend(sat_hws)
 
             dec_profiles = get_decel_profiles(agents_lane_dict,standstill,d_speed_thres,window_size=10)
             acc_profiles = get_accel_profiles(agents_lane_dict,standstill,d_speed_thres,window_size=10)
             #plot_pos_lon_acc_dec(agents_lane_dict,stop_line,standstill,acc_profiles,dec_profiles)
             dec = [dec_profiles[id][t] for id in dec_profiles.keys() if dec_profiles[id] is not None for t in dec_profiles[id].keys()]
-            with open(output_directory + "dec_" + date + "_" + time_slot + ".pkl", "wb") as f:
-                pickle.dump(dec, f)
             dec_all.extend(dec)
             acc = [acc_profiles[id][t] for id in acc_profiles.keys() if acc_profiles[id] is not None for t in acc_profiles[id].keys()]
-            with open(output_directory + "acc_" + date + "_" + time_slot + ".pkl", "wb") as f:
-                pickle.dump(acc, f)
             acc_all.extend(acc)
+
+    with open(output_directory + "dec_all.pkl", "wb") as f:
+        pickle.dump(dec_all, f)
+
+    with open(output_directory + "acc_all.pkl", "wb") as f:
+        pickle.dump(acc_all, f)
 
     total_jam_spacing_num = len(jam_spacing_all)
     if total_jam_spacing_num == 0:

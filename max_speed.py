@@ -34,9 +34,10 @@ def compute_max_speed_for_all(headway_thres):
             max_speed = compute_max_speed(agents_lane_dict,headway,headway_thres,standstill,reverse_parking_agents)
 
             max_speed_values = [max_speed[id] for id in max_speed.keys() if max_speed[id] is not None]
-            with open(output_directory + "max_speed_" + date + "_" + time_slot + ".pkl", "wb") as f:
-                pickle.dump(max_speed_values, f)
             max_speed_values_all.extend(max_speed_values)
+
+    with open(output_directory + "max_speed_values_all.pkl", "wb") as f:
+        pickle.dump(max_speed_values_all, f)
 
     total_max_speed_num = len(max_speed_values_all)
     print('number of maximum speeds',total_max_speed_num)

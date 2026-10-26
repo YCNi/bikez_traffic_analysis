@@ -34,10 +34,10 @@ def determine_headway_thres(headway_thres, look_ahead):
 
             headway_values = [hw[1] for hw in headway.values() if hw is not None]
 
-            with open(output_directory + "headway_values_" + date + "_" + time_slot + ".pkl", "wb") as f:
-                pickle.dump(headway_values, f)
-
             headway_values_all.extend(headway_values)
+
+    with open(output_directory + "headway_values_all.pkl", "wb") as f:
+        pickle.dump(headway_values_all, f)
 
     total_hw_num = len(headway_values_all)
     print('total number of headways',total_hw_num)
@@ -71,4 +71,4 @@ if __name__ == "__main__":
     if v_type == 'bikes':
         determine_headway_thres(headway_thres = 8, look_ahead = 60)
     elif v_type == 'vehicles':
-        determine_headway_thres(headway_thres = 8, look_ahead = 125)
+        determine_headway_thres(headway_thres = 8, look_ahead = 100)

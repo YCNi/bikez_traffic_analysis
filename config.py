@@ -3,13 +3,13 @@ import pickle
 
 from tools import find_segment_role
 
-location = 13
+location = 8
 v_type = 'bikes' # bikes or vehicles
-dates = ['2025-09-30'] # '2025-06-16','2025-06-17','2025-09-29','2025-09-30'
-time_slots = ['PM1','PM2','PM3'] # 'AM1','AM2','AM3','AM4','AM5','AM6','PM1','PM2','PM3','PM4','PM5','PM6'
+dates = ['2025-09-29'] # '2025-06-16','2025-06-17','2025-09-29','2025-09-30'
+time_slots = ['PM1','PM2','PM3','PM4','PM5','PM6'] # 'AM1','AM2','AM3','AM4','AM5','AM6','PM1','PM2','PM3','PM4','PM5','PM6'
 # movement = None
-segment = 'BaslerstrW'
-bound = 'EB'
+segment = 'Duttweilerbr'
+bound = 'SB'
 intersection_type = 'signalized' # signalized or unsignalized
 lane_id = 'b' # 'b' for bike lane or 'number' of car lane
 

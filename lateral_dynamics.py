@@ -39,14 +39,16 @@ def compute_lateral_dynamics():
             #plot_overtake_behavior(agents_segment_dict,tid,overtakings[tid][event_num])
             lat_acc = analyze_lat_acc(agents_segment_dict,overtakings)
             lat_acc_values = [abs(lat_acc[tid][event_num]) for tid in lat_acc.keys() for event_num in range(len(lat_acc[tid]))]
-            with open(output_directory + "lat_acc_" + date + "_" + time_slot + ".pkl", "wb") as f:
-                pickle.dump(lat_acc_values, f)
             lat_acc_all.extend(lat_acc_values)
             max_lat_speed = analyze_max_lat_speed(agents_segment_dict,overtakings)
             max_lat_speed_values = [abs(max_lat_speed[tid][event_num]) for tid in max_lat_speed.keys() for event_num in range(len(max_lat_speed[tid]))]
-            with open(output_directory + "max_lat_speed_" + date + "_" + time_slot + ".pkl", "wb") as f:
-                pickle.dump(max_lat_speed_values, f)
             max_lat_speed_all.extend(max_lat_speed_values)
+
+    with open(output_directory + "lat_acc_values_all.pkl", "wb") as f:
+        pickle.dump(lat_acc_all, f)
+
+    with open(output_directory + "max_lat_speed_values_all.pkl", "wb") as f:
+        pickle.dump(max_lat_speed_all, f)
 
     total_lat_acc_num = len(lat_acc_all)
     if total_lat_acc_num == 0:
