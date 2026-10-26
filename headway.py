@@ -3,12 +3,10 @@ from statistics import mean
 from matplotlib import pyplot as plt
 import json
 
-from config import location, v_type, dates, time_slots, output_directory, segment_bound, segment_role, lane_width
-from features import plot_headway_log_survival, plot_headway_pdf
+from config import location, v_type, lane_id, dates, time_slots, output_directory, segment_bound, segment_role, lane_width
+from features import compute_headways, plot_headway_log_survival, plot_headway_pdf
 
-headway_thres = 8
-
-def determine_headway_thres():
+def determine_headway_thres(headway_thres, look_ahead):
 
     headway_values_all = []
 
@@ -21,8 +19,19 @@ def determine_headway_thres():
             time_slot = time_slots[j]
             print(date,time_slot)
 
-            with open(output_directory + "headway_" + date + "_" + time_slot + ".pkl", "rb") as f:
-                headway = pickle.load(f)
+            with open(output_directory + "agents_lane_dict_" + date + "_" + time_slot + ".pkl", "rb") as f:
+                agents_lane_dict = pickle.load(f)
+
+            with open(output_directory + "standstill_" + date + "_" + time_slot + ".pkl", "rb") as f:
+                standstill = pickle.load(f)
+
+            with open(output_directory + "reverse_parking_agents_" + date + "_" + time_slot + ".pkl", "rb") as f:
+                reverse_parking_agents = pickle.load(f)
+
+            headway = compute_headways(agents_lane_dict, v_type, look_ahead, standstill, reverse_parking_agents)
+            with open(output_directory + "headway_" + date + "_" + time_slot + ".pkl", "wb") as f:
+                pickle.dump(headway, f)
+
             headway_values = [hw[1] for hw in headway.values() if hw is not None]
 
             with open(output_directory + "headway_values_" + date + "_" + time_slot + ".pkl", "wb") as f:
@@ -44,6 +53,7 @@ def determine_headway_thres():
         "vtype": v_type,
         "segment": segment_bound,
         "role": segment_role,
+        "lane id": lane_id,
         "lane width": lane_width,
         "dates": dates,
         "time slots": time_slots,
@@ -58,4 +68,7 @@ def determine_headway_thres():
 
 if __name__ == "__main__":
     print("Determining headway threshold...")
-    determine_headway_thres()
+    if v_type == 'bikes':
+        determine_headway_thres(headway_thres = 8, look_ahead = 60)
+    elif v_type == 'vehicles':
+        determine_headway_thres(headway_thres = 8, look_ahead = 125)

@@ -3,15 +3,15 @@ import pickle
 
 from tools import find_segment_role
 
-location = 3
-v_type = 'vehicles' # bikes or vehicles
-dates = ['2025-06-16','2025-06-17'] # '2025-06-16','2025-06-17','2025-09-29','2025-09-30'
-time_slots = ['AM1','AM2','AM3','AM4','AM5','AM6','PM1','PM2','PM3','PM4','PM5','PM6'] # 'AM1','AM2','AM3','AM4','AM5','AM6','PM1','PM2','PM3','PM4','PM5','PM6'
+location = 13
+v_type = 'bikes' # bikes or vehicles
+dates = ['2025-09-30'] # '2025-06-16','2025-06-17','2025-09-29','2025-09-30'
+time_slots = ['PM1','PM2','PM3'] # 'AM1','AM2','AM3','AM4','AM5','AM6','PM1','PM2','PM3','PM4','PM5','PM6'
 # movement = None
-segment = 'Gessnerbr'
+segment = 'BaslerstrW'
 bound = 'EB'
 intersection_type = 'signalized' # signalized or unsignalized
-lane_id = 1 # 'b' for bike lane or 'number' of car lane
+lane_id = 'b' # 'b' for bike lane or 'number' of car lane
 
 file_directory = "C:\\Users\\yingni\\Documents\\BikeZ_data_published\\"
 
@@ -27,20 +27,30 @@ segment_role = find_segment_role(movement_registry,segment_bound)
 #print(segment_role)
 #print(segment_registry[segment_bound])
 
+stop_line = 0
 s_stop_adjust = 0
-# 's_quaibr_west_T2_stop'
+geom_key = segment_registry[segment_bound]['geometry_key']
+if segment_role == 'approach' and intersection_type == 'signalized':
+    stop_line = geometry_store[geom_key]['s_stop'] + s_stop_adjust
+elif segment_role == 'approach' and intersection_type == 'unsignalized':
+    stop_line = geometry_store[geom_key]['s_yield']
+# Direct value assignment for the stop line
+#stop_line = geometry_store[geom_key]['s_quaibr_west_T2_stop']
 
 #-----------------------------------------------------------------------------
 
 is_forward = segment_registry[segment_bound]['is_forward']
 #print(is_forward)
 
+if is_forward == False:
+    stop_line = -1 * stop_line
+
 if lane_id == 'b':
     lane_width = segment_registry[segment_bound]['bike_lane']['w_bike']
+    output_directory = "C:\\Users\\yingni\\Documents\\BikeZ_data_output\\location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\lane_" + lane_id + "\\"
 else:
     lane_width = 1 # no normalization
-
-output_directory = "C:\\Users\\yingni\\Documents\\BikeZ_data_output\\location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\lane_" + repr(lane_id) + "\\"
+    output_directory = "C:\\Users\\yingni\\Documents\\BikeZ_data_output\\location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\lane_" + repr(lane_id) + "\\"
 
 #print('geometry_store',geometry_store.keys())
 #print('segment_registry',segment_registry.keys())

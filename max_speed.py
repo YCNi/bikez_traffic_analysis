@@ -4,7 +4,7 @@ from matplotlib import pyplot as plt
 import json
 
 from features import compute_max_speed, plot_max_speed_pdf
-from config import output_directory, location, v_type, dates, time_slots
+from config import segment_role, output_directory, dates, time_slots
 
 def compute_max_speed_for_all(headway_thres):
 
@@ -42,7 +42,7 @@ def compute_max_speed_for_all(headway_thres):
     print('number of maximum speeds',total_max_speed_num)
     mean_max_speed = mean(max_speed_values_all)
     print('mean maximum speed:',mean_max_speed)
-    mu, sigma = plot_max_speed_pdf(max_speed_values_all, 12.5, 0.25, output_directory)
+    mu, sigma = plot_max_speed_pdf(max_speed_values_all, 20, 0.25, output_directory)
 
     with open(output_directory + "statistics_summary.json", "r", encoding="utf-8") as file:
         summary = json.load(file)
@@ -55,5 +55,8 @@ def compute_max_speed_for_all(headway_thres):
         json.dump(summary, file, indent=4)
 
 if __name__ == "__main__":
-    print("Computing maximum speeds...")
-    compute_max_speed_for_all(headway_thres=8)
+    if segment_role == 'departure':
+        print("Computing maximum speeds...")
+        compute_max_speed_for_all(headway_thres=8)
+    else:
+        print(" Warning: not departure segment")

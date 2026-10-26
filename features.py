@@ -283,7 +283,7 @@ def compute_jam_spacing(queues):
             current_pos = pos
     return spacings
 
-def compute_sat_hw(queues,pass_time_dict,thres):
+def compute_sat_hw(queues,pass_time_dict):
     sat_hws = []
     if len(queues) == 0:
         # print('no queue')
@@ -300,8 +300,7 @@ def compute_sat_hw(queues,pass_time_dict,thres):
         _, previous_pass_time = next(it)
         for _, pass_time in it:
             hw = pass_time - previous_pass_time
-            if hw < thres:
-                sat_hws.append(hw)
+            sat_hws.append(hw)
             previous_pass_time = pass_time
     return sat_hws
 
