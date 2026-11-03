@@ -96,7 +96,7 @@ def find_start_overtakes(agents_dict,overtake,dist_thres,window_size,rolling_win
         dir = 'l'
     else:
         dir = 'r'
-    comeback_thres = dist_thres
+    retraction_thres = dist_thres
     overtake_start = None
     if len(agents_dict[taker]['index']) > window_size:
         taker_lat_pos = agents_dict[taker]['smooth_pos_lat']
@@ -110,28 +110,26 @@ def find_start_overtakes(agents_dict,overtake,dist_thres,window_size,rolling_win
             #print(i,dir,agent[taker]['pos_lat_n'][i],agent[taker]['pos_lat_n'][i+window],window_displace)
             if dir == 'l':
                 if window_displace > dist_thres and next_displace > 0 and all(d > 0 for d in rolling_displace):
-                    future_end = ot_taker_index
                     max_progress = 0
-                    max_comeback = 0
-                    for k in range(i, future_end):
+                    max_retraction = 0
+                    for k in range(i, ot_taker_index):
                         progress = taker_lat_pos[k] - taker_lat_pos[i]
                         max_progress = max(max_progress, progress)
-                        comeback = max_progress - progress
-                        max_comeback = max(max_comeback, comeback)
-                    if max_comeback < comeback_thres:
+                        retraction = max_progress - progress
+                        max_retraction = max(max_retraction, retraction)
+                    if max_retraction < retraction_thres:
                         overtake_start = i
                         break
             elif dir == 'r':
                 if window_displace < (-1) * dist_thres and next_displace < 0 and all(d < 0 for d in rolling_displace):
-                    future_end = ot_taker_index
                     max_progress = 0
-                    max_comeback = 0
-                    for k in range(i, future_end):
+                    max_retraction = 0
+                    for k in range(i, ot_taker_index):
                         progress = (-1) * (taker_lat_pos[k] - taker_lat_pos[i])
                         max_progress = max(max_progress, progress)
-                        comeback = max_progress - progress
-                        max_comeback = max(max_comeback, comeback)
-                    if max_comeback < comeback_thres:
+                        retraction = max_progress - progress
+                        max_retraction = max(max_retraction, retraction)
+                    if max_retraction < retraction_thres:
                         overtake_start = i
                         break
     return (dir,overtake_start,ot_taker_index)

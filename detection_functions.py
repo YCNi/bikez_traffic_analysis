@@ -11,7 +11,7 @@ def find_pass_time(agents_dict,id,stop_line):
             break
     return pass_time
 
-def find_passhw_thres(agents_dict,stop_line, standstill, plot=True):
+def find_pass_interval(agents_dict,stop_line, standstill, plot=True):
     pass_time_dict = {}
     for id in agents_dict.keys():
         if standstill[id] is None:
@@ -21,27 +21,27 @@ def find_passhw_thres(agents_dict,stop_line, standstill, plot=True):
             pass_time_dict[id] = t
     pass_time_dict_sort = dict(sorted(pass_time_dict.items(), key=lambda item: item[1], reverse=False))
     pass_time_list = list(pass_time_dict_sort.values())
-    pass_hw = [pass_time_list[i+1] - pass_time_list[i] for i in range(len(pass_time_list)-1)]
+    pass_interval = [pass_time_list[i+1] - pass_time_list[i] for i in range(len(pass_time_list)-1)]
     
     if plot:
         bin_width = 1
-        bins = np.arange(min(pass_hw), max(pass_hw) + bin_width, bin_width)
-        counts, _, _ = plt.hist(pass_hw, bins=bins, color='red', edgecolor='black')
+        bins = np.arange(min(pass_interval), max(pass_interval) + bin_width, bin_width)
+        counts, _, _ = plt.hist(pass_interval, bins=bins, color='red', edgecolor='black')
         plt.yticks(np.arange(0, counts.max() + 1, 5))
         plt.xlabel("pass headway (s)",fontsize='xx-large')
         plt.ylabel("Count",fontsize='xx-large')
         plt.xlim(0,60)
         plt.show()
 
-    return pass_time_dict_sort, pass_hw
+    return pass_time_dict_sort, pass_interval
 
-def find_cycles(pass_time_dict_sort,pass_hw,thres):
+def find_cycles(pass_time_dict_sort,pass_interval,thres):
     pass_time = list(pass_time_dict_sort.values())
     cycles = [0]
-    for i in range(len(pass_hw)):
-        if pass_hw[i] > thres:
+    for i in range(len(pass_interval)):
+        if pass_interval[i] > thres:
             cycles.append(pass_time[i])
-    cycles.append(pass_time[-1] + pass_hw[-1])
+    cycles.append(pass_time[-1] + pass_interval[-1])
     return cycles
 
 def manual_clean_cycles(cycles,remove_cycles):
@@ -79,7 +79,6 @@ def large_decrease(arr):
 def detect_standstill(agents_dict,reverse_parking_agents,stop_line,max_queue_length,time_thres,fluc_thres,dist_thres):
     standstill = {}
     for id in agents_dict.keys():
-        #standstill[id] = None
         standstill[id] = []
 
         if (id in reverse_parking_agents) == True:
