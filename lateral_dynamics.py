@@ -32,6 +32,9 @@ def compute_lateral_dynamics():
                 reverse_parking_agents = pickle.load(f)
 
             overtakings = find_overtakings(agents_segment_dict,reverse_parking_agents,standstill)
+            with open(output_directory + "overtakings_" + date + "_" + time_slot + ".pkl", "wb") as f:
+                pickle.dump(overtakings, f)
+
             #plot_lon_pos_overtaking(agents_segment_dict,overtakings)
             #tid = 20
             #print('number of overtaking events by this id:',len(overtakings[tid]))

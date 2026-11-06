@@ -48,20 +48,13 @@ def determine_headway_thres(headway_thres, look_ahead):
     print('mean headway:',mean_filtered_headway)
     mu, sigma = plot_headway_pdf(filtered_headways, headway_thres, 0.25, output_directory)
 
-    summary = {
-        "location": repr(location),
-        "vtype": v_type,
-        "segment": segment_bound,
-        "role": segment_role,
-        "lane id": lane_id,
-        "lane width": lane_width,
-        "dates": dates,
-        "time slots": time_slots,
-        "total headway num": total_hw_num,
-        "mean headway (s)": mean_filtered_headway,
-        "headway log-normal mu": mu,
-        "headway log-normal sigma": sigma
-    }
+    with open(output_directory + "statistics_summary.json", "r", encoding="utf-8") as file:
+        summary = json.load(file)
+
+    summary["total headway num"] = total_hw_num
+    summary["mean headway (s)"] = mean_filtered_headway
+    summary["headway log-normal mu"] = mu
+    summary["headway log-normal sigma"] = sigma
 
     with open(output_directory + "statistics_summary.json", "w", encoding="utf-8") as file:
         json.dump(summary, file, indent=4)

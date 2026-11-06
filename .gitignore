@@ -5,3 +5,4 @@ overall.py
 aggregate.py
 unsignalized_selforganization.py
 bidirection.py
+paper_visualization.py

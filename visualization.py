@@ -133,27 +133,26 @@ def plot_pos_lon(agents_dict,range_tuple=None):
     #plt.title('Position along the segment')
     plt.show()
 
-def plot_pos_lon_standstill(agents_dict,stop_line,standstill,range_tuple=None):
+def plot_pos_lon_standstill(agents_dict,stop_line,standstill,save_path,range_tuple=None):
     plt.figure(figsize=(16, 10))
     for id in agents_dict.keys():
-        colors = []
-        for i in range(len(agents_dict[id]['pos_lon'])):
+        for i in range(len(agents_dict[id]['pos_lon'])-1):
+            is_standstill_moment = False
             if len(standstill[id]) > 0:
-                if in_standstill(agents_dict[id]['time'][i],standstill[id]) == True:
-                    colors.append('r')
-                else:
-                    colors.append('b')
-            else:
-                colors.append('b')
-        plt.scatter(agents_dict[id]['time'], agents_dict[id]['pos_lon'], c=colors, s=2)
-        plt.annotate(id, (agents_dict[id]['time'][0], agents_dict[id]['pos_lon'][0]), textcoords="offset points", xytext=(0,10), ha='center', fontsize=8)
-    plt.axhline(y=stop_line, color='g', linestyle='-', linewidth=2)
-    plt.xlabel('Time (s)')
-    plt.ylabel('Longitudinal position (m)')
+                if in_standstill(agents_dict[id]['time'][i], standstill[id]) == True:
+                    is_standstill_moment = True
+            segment_color = 'r' if is_standstill_moment else 'b'
+            plt.plot(agents_dict[id]['time'][i:i+2], agents_dict[id]['smooth_pos_lon'][i:i+2], c=segment_color, linewidth=2)
+        #plt.annotate(id, (agents_dict[id]['time'][0], agents_dict[id]['pos_lon'][0]), textcoords="offset points", xytext=(0,10), ha='center', fontsize=8)
+    plt.axhline(y=stop_line, color='g', linestyle='-', linewidth=4)
+    plt.xlabel('Time (s)', fontsize = 30)
+    plt.ylabel('Longitudinal position (m)', fontsize = 30)
     if range_tuple != None:
         plt.xlim([range_tuple[0], range_tuple[1]])
         plt.ylim([range_tuple[2], range_tuple[3]])
     #plt.title('Position along the segment with cycles')
+    if save_path is not None:
+        plt.savefig(save_path, bbox_inches="tight")
     plt.show()
 
 def plot_pos_lon_individual(agents_dict, id, stop_line,standstill,range_tuple=None):
@@ -178,29 +177,28 @@ def plot_pos_lon_individual(agents_dict, id, stop_line,standstill,range_tuple=No
     #plt.title('Position along the segment with cycles')
     plt.show()
 
-def plot_pos_lon_cycles(agents_dict, stop_line,standstill,cycles,range_tuple=None):
+def plot_pos_lon_cycles(agents_dict, stop_line,standstill,cycles,save_path,range_tuple=None):
     plt.figure(figsize=(16, 10))
     for id in agents_dict.keys():
-        colors = []
-        for i in range(len(agents_dict[id]['pos_lon'])):
+        for i in range(len(agents_dict[id]['pos_lon'])-1):
+            is_standstill_moment = False
             if len(standstill[id]) > 0:
-                if in_standstill(agents_dict[id]['time'][i],standstill[id]) == True:
-                    colors.append('r')
-                else:
-                    colors.append('b')
-            else:
-                colors.append('b')
-        plt.scatter(agents_dict[id]['time'], agents_dict[id]['pos_lon'], c=colors, s=2)
-        plt.annotate(id, (agents_dict[id]['time'][0], agents_dict[id]['pos_lon'][0]), textcoords="offset points", xytext=(0,10), ha='center', fontsize=8)
-    plt.axhline(y=stop_line, color='g', linestyle='-', linewidth=2)
+                if in_standstill(agents_dict[id]['time'][i], standstill[id]) == True:
+                    is_standstill_moment = True
+            segment_color = 'r' if is_standstill_moment else 'b'
+            plt.plot(agents_dict[id]['time'][i:i+2], agents_dict[id]['smooth_pos_lon'][i:i+2], c=segment_color, linewidth=2)
+        #plt.annotate(id, (agents_dict[id]['time'][0], agents_dict[id]['pos_lon'][0]), textcoords="offset points", xytext=(0,10), ha='center', fontsize=8)
+    plt.axhline(y=stop_line, color='g', linestyle='-', linewidth=4)
     for i in range(len(cycles)):
-        plt.axvline(x=cycles[i], color='r', linestyle='--')
-    plt.xlabel('Time (s)')
-    plt.ylabel('Longitudinal position (m)')
+        plt.axvline(x=cycles[i], color='k', linestyle='--', linewidth=4)
+    plt.xlabel('Time (s)', fontsize = 30)
+    plt.ylabel('Longitudinal position (m)', fontsize = 30)
     if range_tuple != None:
         plt.xlim([range_tuple[0], range_tuple[1]])
         plt.ylim([range_tuple[2], range_tuple[3]])
     #plt.title('Position along the segment with cycles and standstill periods')
+    if save_path is not None:
+        plt.savefig(save_path, bbox_inches="tight")
     plt.show()
 
 def plot_pos_lon_acc_dec(agents_dict,stop_line,standstill,accel,decel,range_tuple=None):

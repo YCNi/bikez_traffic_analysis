@@ -2,6 +2,7 @@
 import numpy as np
 from statistics import mean
 import matplotlib.pyplot as plt
+import matplotlib.patches as mpatches
 from detection_functions import find_pass_time
 from scipy.stats import lognorm, norm
 
@@ -100,7 +101,7 @@ def plot_headway_log_survival(values, max_value, bin_size, hw_thres, output_dire
     plt.ylabel(r"$\log_{10}(1-\mathrm{CDF})$")
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "headway_log_survival.pdf")
+    #plt.savefig(output_directory + "headway_log_survival.png")
     plt.show()
 
 def plot_headway_pdf(values, max_value, bin_size, output_directory):
@@ -120,22 +121,22 @@ def plot_headway_pdf(values, max_value, bin_size, output_directory):
     x = (edges[:-1] + edges[1:]) / 2
 
     # fit log normal distribution
-    shape, loc, scale = lognorm.fit(values, floc=0)
+    shape, loc, scale = lognorm.fit(values) # , floc=0
     mu = np.log(scale)
     sigma = shape
     x_smooth = np.linspace(0.01, max_value, 500)
     fitted_pdf = lognorm.pdf(x_smooth, shape, loc=loc, scale=scale)
 
     # Plot
-    plt.figure(figsize=(6, 4))
+    plt.figure(figsize=(8, 5))
     plt.plot(x, pdf, marker='o', lw=1.5, label="Empirical")
     plt.plot(x_smooth, fitted_pdf, "r--", lw=2, label="Log-normal")
-    plt.legend(loc="upper right")
-    plt.xlabel("Headway (s)")
-    plt.ylabel("Probability Density")
+    plt.legend(loc="upper right",fontsize=20)
+    plt.xlabel("Headway (s)",fontsize=20)
+    plt.ylabel("Probability density",fontsize=20)
     plt.grid(alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "headway_pdf.pdf")
+    plt.savefig(output_directory + "headway_pdf.png")
     plt.show()
 
     return mu, sigma
@@ -158,15 +159,15 @@ def plot_max_speed_pdf(values, max_value, bin_size, output_directory):
     fitted_pdf = norm.pdf(x_smooth, loc=mu, scale=sigma)
 
     # Plot
-    plt.figure(figsize=(6, 4))
+    plt.figure(figsize=(8, 5))
     plt.plot(x, pdf, marker='o', lw=1.5, label="Empirical")
     plt.plot(x_smooth, fitted_pdf, "r--", lw=2, label="Normal")
-    plt.legend(loc="upper right")
-    plt.xlabel("Maximum speed (m/s)")
-    plt.ylabel("Probability Density")
+    plt.legend(loc="upper right",fontsize=20)
+    plt.xlabel("Maximum speed (m/s)",fontsize=20)
+    plt.ylabel("Probability density",fontsize=20)
     plt.grid(alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "max_speed_histogram.pdf")
+    plt.savefig(output_directory + "max_speed_histogram.png")
     plt.show()
 
     return mu, sigma
@@ -236,7 +237,7 @@ def find_queues(agents_dict,cycles,standstill,dist_thres):
                         continue
                     start_index = agents_dict[id]['time'].index(ps)
                     end_index = agents_dict[id]['time'].index(pe) + 1
-                    queue_pos[id] = max([agents_dict[id]['smooth_pos_lon'][j] for j in range(start_index,end_index)])
+                    queue_pos[id] = mean([agents_dict[id]['smooth_pos_lon'][j] for j in range(start_index,end_index)])
         if len(queue_pos) > 0:
             queue_pos_sort = dict(sorted(queue_pos.items(), key=lambda item: item[1], reverse=True))
             it = iter(queue_pos_sort.items())
@@ -391,13 +392,13 @@ def plot_acceleration_histogram(values, max_value, bin_size, output_directory):
     x = (edges[:-1] + edges[1:]) / 2
 
     # Plot
-    plt.figure(figsize=(6, 4))
+    plt.figure(figsize=(8, 5))
     plt.bar(x, counts, width=bin_size, facecolor='green', edgecolor='black', alpha=0.7)
-    plt.xlabel("Acceleration (m/s2)")
-    plt.ylabel("Count")
+    plt.xlabel(r"Acceleration ($\text{m/s}^2$)",fontsize=20)
+    plt.ylabel("Count",fontsize=20)
     plt.grid(alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "acceleration_histogram.pdf")
+    plt.savefig(output_directory + "acceleration_histogram.png")
     plt.show()
 
 def plot_deceleration_histogram(values, min_value, bin_size, output_directory):
@@ -413,13 +414,13 @@ def plot_deceleration_histogram(values, min_value, bin_size, output_directory):
     x = (edges[:-1] + edges[1:]) / 2
 
     # Plot
-    plt.figure(figsize=(6, 4))
+    plt.figure(figsize=(8, 5))
     plt.bar(x, counts, width=bin_size, facecolor='red', edgecolor='black', alpha=0.7)
-    plt.xlabel("Deceleration (m/s2)")
-    plt.ylabel("Count")
+    plt.xlabel(r"Deceleration ($\text{m/s}^2$)",fontsize=20)
+    plt.ylabel("Count",fontsize=20)
     plt.grid(alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "deceleration_histogram.pdf")
+    plt.savefig(output_directory + "deceleration_histogram.png")
     plt.show()
 
 def plot_jam_spacing_histogram(values, max_value, bin_size, output_directory):
@@ -479,13 +480,13 @@ def plot_lat_acc_histogram(values, max_value, bin_size, output_directory):
     x = (edges[:-1] + edges[1:]) / 2
 
     # Plot
-    plt.figure(figsize=(6, 4))
+    plt.figure(figsize=(8, 5))
     plt.bar(x, counts, width=bin_size, facecolor='blue', edgecolor='black', alpha=0.7)
-    plt.xlabel("Lateral acceleration (m/s2)")
-    plt.ylabel("Count")
+    plt.xlabel(r"Lateral acceleration ($\text{m/s}^2$)",fontsize=20)
+    plt.ylabel("Count",fontsize=20)
     plt.grid(alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "lat_acceleration_histogram.pdf")
+    plt.savefig(output_directory + "lat_acceleration_histogram.png")
     plt.show()
 
 def plot_lat_speed_histogram(values, max_value, bin_size, output_directory):
@@ -501,11 +502,11 @@ def plot_lat_speed_histogram(values, max_value, bin_size, output_directory):
     x = (edges[:-1] + edges[1:]) / 2
 
     # Plot
-    plt.figure(figsize=(6, 4))
+    plt.figure(figsize=(8, 5))
     plt.bar(x, counts, width=bin_size, facecolor='blue', edgecolor='black', alpha=0.7)
-    plt.xlabel("Lateral speed (m/s)")
-    plt.ylabel("Count")
+    plt.xlabel("Lateral speed (m/s)",fontsize=20)
+    plt.ylabel("Count",fontsize=20)
     plt.grid(alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "lat_speed_histogram.pdf")
+    plt.savefig(output_directory + "lat_speed_histogram.png")
     plt.show()
