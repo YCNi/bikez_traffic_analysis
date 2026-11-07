@@ -114,18 +114,6 @@ def detect_standstill(agents_dict,reverse_parking_agents,stop_line,max_queue_len
                         standstill[id][-1] = (standstill[id][-1][0],standstill_periods[i][1])
                     else:
                         standstill[id].append(standstill_periods[i])
-        """if len(standstill_periods) == 1:
-            standstill[id] = standstill_periods[0]
-        elif len(standstill_periods) > 1:
-            # how to include standstills at different times
-            for i in range(len(standstill_periods)-1):
-                if standstill_periods[i+1][0] - standstill_periods[i][1] <= dist_thres:
-                    ps = standstill_periods[i][0]
-                    pe = standstill_periods[i+1][1]
-                else:
-                    ps = standstill_periods[i+1][0]
-                    pe = standstill_periods[i+1][1]
-            standstill[id] = (ps, pe)"""
 
     return standstill
 

@@ -6,7 +6,7 @@ import json
 from overtaking import analyze_max_lat_speed, find_overtakings, analyze_lat_acc
 from visualization import plot_lon_pos_overtaking, plot_overtake_behavior
 from features import plot_lat_speed_histogram, plot_lat_acc_histogram
-from config import v_type, dates, time_slots, segment_role, intersection_type, output_directory
+from config import v_type, dates, time_slots, segment_role, output_directory
 
 def compute_lateral_dynamics():
 
@@ -40,6 +40,7 @@ def compute_lateral_dynamics():
             #print('number of overtaking events by this id:',len(overtakings[tid]))
             #event_num = 0
             #plot_overtake_behavior(agents_segment_dict,tid,overtakings[tid][event_num])
+
             lat_acc = analyze_lat_acc(agents_segment_dict,overtakings)
             lat_acc_values = [abs(lat_acc[tid][event_num]) for tid in lat_acc.keys() for event_num in range(len(lat_acc[tid]))]
             lat_acc_all.extend(lat_acc_values)
@@ -60,7 +61,7 @@ def compute_lateral_dynamics():
         max_lat_acc = None
     else:
         print('number of lateral acceleration values',total_lat_acc_num)
-        plot_lat_acc_histogram(lat_acc_all, 2, 0.1, output_directory)
+        plot_lat_acc_histogram(lat_acc_all, 2.5, 0.1, output_directory)
         mean_lat_acc = mean(lat_acc_all)
         max_lat_acc = max(lat_acc_all)
 
@@ -71,7 +72,7 @@ def compute_lateral_dynamics():
         max_max_lat_speed = None
     else:
         print('number of maximum lateral speed values',total_max_lat_speed_num)
-        plot_lat_speed_histogram(max_lat_speed_all, 2, 0.1, output_directory)
+        plot_lat_speed_histogram(max_lat_speed_all, 2.5, 0.1, output_directory)
         mean_max_lat_speed = mean(max_lat_speed_all)
         max_max_lat_speed = max(max_lat_speed_all)
 

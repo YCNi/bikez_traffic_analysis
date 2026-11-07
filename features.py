@@ -3,7 +3,6 @@ import numpy as np
 from statistics import mean
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
-from detection_functions import find_pass_time
 from scipy.stats import lognorm, norm
 
 def lateral_overlap(ego,leader,v_type):
@@ -504,7 +503,7 @@ def plot_lat_speed_histogram(values, max_value, bin_size, output_directory):
     # Plot
     plt.figure(figsize=(8, 5))
     plt.bar(x, counts, width=bin_size, facecolor='blue', edgecolor='black', alpha=0.7)
-    plt.xlabel("Lateral speed (m/s)",fontsize=20)
+    plt.xlabel("Maximum lateral speed (m/s)",fontsize=20)
     plt.ylabel("Count",fontsize=20)
     plt.grid(alpha=0.3)
     plt.tight_layout()

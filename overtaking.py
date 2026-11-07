@@ -200,13 +200,15 @@ def find_overtakings(agents_dict,reverse_parking_agents,standstill):
     combined_overtakes = combine_overtakes(processed_overtakes)
     return combined_overtakes
 
-def main_lat_acc_period(lat_speed,overtake,dt,acc_thres):
+def main_lat_acc_period(agent,overtake,dt,acc_thres):
+    lat_pos = agent['smooth_pos_lat']
+    lat_speed = agent['smooth_speed_lat']
     dir = overtake[0]
     # trim lat speed list
-    window_size = 10
-    warm_up = 10
-    start_index = max(overtake[1] - warm_up , int(window_size/2))
-    end_index = min(overtake[2] , len(lat_speed) - 1 - int(window_size/2))
+    #window_size = 10
+    #warm_up = 10
+    start_index = overtake[1] #max(overtake[1] - warm_up , int(window_size/2))
+    end_index = overtake[2] #min(overtake[2] , len(lat_speed) - 1 - int(window_size/2))
     # print(start_index,end_index)
     if dir == 'l':
         lat_speed_trim = [lat_speed[i] for i in range(start_index,end_index+1)]
@@ -250,16 +252,19 @@ def main_lat_acc_period(lat_speed,overtake,dt,acc_thres):
         v_start = s
         v_end = e
 
-        speed_gain = v[v_end] - v[v_start]
+        speed_gain = abs(v[v_end] - v[v_start])
         duration = (v_end - v_start) * dt
-        mean_acc = speed_gain / duration if duration > 0 else np.nan
+        movement_dist = abs(lat_pos[v_end + start_index] - lat_pos[v_start + start_index])
+        #mean_acc = speed_gain / duration if duration > 0 else np.nan
+        mean_acc = 2 * (movement_dist - v[v_start] * duration) / duration / duration if duration > 0 else np.nan
 
         results.append({
             "start_index": v_start + start_index,
             "end_index": v_end + start_index,
             "speed_gain": speed_gain,
             "duration": duration,
-            "max_lat_speed":v[v_end],
+            "max_lat_speed": v[v_end],
+            "movement_dist": movement_dist,
             "mean_acceleration": mean_acc
         })
 
@@ -273,7 +278,7 @@ def lat_accel_to_max(lat_speed):
     max_value = max(lat_speed)
     max_index = lat_speed.index(max_value)
     if max_index != 0:
-        if max_value < 0:
+        if max_value < 0: #but what if another direction
             pass
             #print('max lat speed < 0')
         else:
@@ -288,20 +293,24 @@ def analyze_lat_acc(agents_dict,combined_overtakes):
     for id in combined_overtakes:
         for overtake in combined_overtakes[id]:
             acc1 = None
-            acc2 = None
+            #acc2 = None
             if len(agents_dict[id]['smooth_speed_lat']) > 0:
-                best_period, _ = main_lat_acc_period(agents_dict[id]['smooth_speed_lat'],overtake,0.1,-0.1)
+                best_period, _ = main_lat_acc_period(agents_dict[id],overtake,0.1,-0.1)
                 acc1 = best_period['mean_acceleration']
-                #print(id,i,best_period)
-                acc2 = lat_accel_to_max(agents_dict[id]['smooth_speed_lat'])
-            if acc1 is not None or acc2 is not None:
+                #print(id,best_period)
+                #acc2 = lat_accel_to_max(agents_dict[id]['smooth_speed_lat'])
+            if acc1 is not None:
+                if id not in best_lat_acc:
+                    best_lat_acc[id] = []
+                best_lat_acc[id].append(acc1)
+            """if acc1 is not None or acc2 is not None:
                 best_lat_acc[id] = []
             if acc1 is None:
                 best_lat_acc[id].append(acc2)
             elif acc2 is None:
                 best_lat_acc[id].append(acc1)
             else:
-                best_lat_acc[id].append(min(acc1, acc2))
+                best_lat_acc[id].append(min(acc1, acc2))"""
     return best_lat_acc
 
 def analyze_max_lat_speed(agents_dict,combined_overtakes):
@@ -309,17 +318,21 @@ def analyze_max_lat_speed(agents_dict,combined_overtakes):
     for id in combined_overtakes:
         for overtake in combined_overtakes[id]:
             v1 = None
-            v2 = None
+            #v2 = None
             if len(agents_dict[id]['smooth_speed_lat']) > 0:
-                best_period, _ = main_lat_acc_period(agents_dict[id]['smooth_speed_lat'],overtake,0.1,-0.1)
+                best_period, _ = main_lat_acc_period(agents_dict[id],overtake,0.1,-0.1)
                 v1 = best_period['max_lat_speed']
-                v2 = max(agents_dict[id]['smooth_speed_lat'])
-            if v1 is not None or v2 is not None:
+                #v2 = max(agents_dict[id]['smooth_speed_lat'])
+            if v1 is not None:
+                if id not in max_lat_speed:
+                    max_lat_speed[id] = []
+                max_lat_speed[id].append(v1)
+            """if v1 is not None or v2 is not None:
                 max_lat_speed[id] = []
             if v1 is None:
                 max_lat_speed[id].append(v2)
             elif v2 is None:
                 max_lat_speed[id].append(v1)
             else:
-                max_lat_speed[id].append(min(v1,v2))
+                max_lat_speed[id].append(min(v1,v2))"""
     return max_lat_speed

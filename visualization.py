@@ -3,17 +3,18 @@ from matplotlib import pyplot as plt
 
 from features import in_standstill
 
-def plot_2D_raw(agents,range_tuple):
+def plot_2D_raw(agents,lim=None):
     for id in agents.keys():
         plt.scatter(agents[id].x_list, agents[id].y_list, c='b', s=2)
     plt.xlabel('X_2056 (m)')
     plt.ylabel('Y_2056 (m)')
-    plt.xlim([range_tuple[0], range_tuple[1]])
-    plt.ylim([range_tuple[2], range_tuple[3]])
+    if lim != None:
+        plt.xlim([lim[0], lim[1]])
+        plt.ylim([lim[2], lim[3]])
     #plt.title('2D Visualization of agents')
     plt.show()
 
-def plot_2D(agents,range_tuple):
+def plot_2D(agents,lim=None):
     for id in agents.keys():
         colors = []
         for i in range(len(agents[id].in_bike_lane)):
@@ -26,12 +27,13 @@ def plot_2D(agents,range_tuple):
         plt.scatter(agents[id].x_list, agents[id].y_list, c=colors, s=2)
     plt.xlabel('X_2056 (m)')
     plt.ylabel('Y_2056 (m)')
-    plt.xlim([range_tuple[0], range_tuple[1]])
-    plt.ylim([range_tuple[2], range_tuple[3]])
+    if lim != None:
+        plt.xlim([lim[0], lim[1]])
+        plt.ylim([lim[2], lim[3]])
     #plt.title('2D Visualization of agents')
     plt.show()
 
-def plot_2D_movement(agents,movement,range_tuple):
+def plot_2D_movement(agents,movement,lim=None):
     for id in agents.keys():
         if agents[id].movement == movement:
             colors = []
@@ -45,12 +47,13 @@ def plot_2D_movement(agents,movement,range_tuple):
             plt.scatter(agents[id].x_list, agents[id].y_list, c=colors)
     plt.xlabel('X_2056 (m)')
     plt.ylabel('Y_2056 (m)')
-    plt.xlim([range_tuple[0], range_tuple[1]])
-    plt.ylim([range_tuple[2], range_tuple[3]])
+    if lim != None:
+        plt.xlim([lim[0], lim[1]])
+        plt.ylim([lim[2], lim[3]])
     #plt.title('2D Visualization of agents of a movement')
     plt.show()
 
-def plot_2D_segment(agents,segment,range_tuple):
+def plot_2D_segment(agents,segment,lim=None):
     agents_in_segment = {}
     for id in agents.keys():
         for i in range(len(agents[id].segment)):
@@ -72,12 +75,13 @@ def plot_2D_segment(agents,segment,range_tuple):
         plt.scatter(agents_in_segment[id]['x_list'], agents_in_segment[id]['y_list'], c=colors)
     plt.xlabel('X_2056 (m)')
     plt.ylabel('Y_2056 (m)')
-    plt.xlim([range_tuple[0], range_tuple[1]])
-    plt.ylim([range_tuple[2], range_tuple[3]])
+    if lim != None:
+        plt.xlim([lim[0], lim[1]])
+        plt.ylim([lim[2], lim[3]])
     #plt.title('2D Visualization of agents on a segment')
     plt.show()
 
-def plot_2D_segment_in_bike_lane(agents,segment,range_tuple):
+def plot_2D_segment_in_bike_lane(agents,segment,lim=None):
     agents_in_segment = {}
     for id in agents.keys():
         for i in range(len(agents[id].segment)):
@@ -99,12 +103,13 @@ def plot_2D_segment_in_bike_lane(agents,segment,range_tuple):
         plt.scatter(agents_in_segment[id]['x_list'], agents_in_segment[id]['y_list'], c=colors)
     plt.xlabel('X_2056 (m)')
     plt.ylabel('Y_2056 (m)')
-    plt.xlim([range_tuple[0], range_tuple[1]])
-    plt.ylim([range_tuple[2], range_tuple[3]])
+    if lim != None:
+        plt.xlim([lim[0], lim[1]])
+        plt.ylim([lim[2], lim[3]])
     #plt.title('2D Visualization of agents on a segment only in bike lane')
     plt.show()
 
-def plot_2D_individual(agents,id,range_tuple):
+def plot_2D_individual(agents,id,lim=None):
     colors = []
     for i in range(len(agents[id].in_bike_lane)):
         if agents[id].in_bike_lane[i] == 1:
@@ -116,24 +121,25 @@ def plot_2D_individual(agents,id,range_tuple):
     plt.scatter(agents[id].x_list, agents[id].y_list, c=colors)
     plt.xlabel('X_2056 (m)')
     plt.ylabel('Y_2056 (m)')
-    plt.xlim([range_tuple[0], range_tuple[1]])
-    plt.ylim([range_tuple[2], range_tuple[3]])
+    if lim != None:
+        plt.xlim([lim[0], lim[1]])
+        plt.ylim([lim[2], lim[3]])
     #plt.title('2D Visualization of an individual agent')
     plt.show()
 
-def plot_pos_lon(agents_dict,range_tuple=None):
+def plot_pos_lon(agents_dict,lim=None):
     plt.figure(figsize=(16, 10))
     for id in agents_dict.keys():
         plt.scatter(agents_dict[id]['time'], agents_dict[id]['pos_lon'], c='b', s=2)
     plt.xlabel('Time (s)')
     plt.ylabel('Longitudinal position (m)')
-    if range_tuple != None:
-        plt.xlim([range_tuple[0], range_tuple[1]])
-        plt.ylim([range_tuple[2], range_tuple[3]])
+    if lim != None:
+        plt.xlim([lim[0], lim[1]])
+        plt.ylim([lim[2], lim[3]])
     #plt.title('Position along the segment')
     plt.show()
 
-def plot_pos_lon_standstill(agents_dict,stop_line,standstill,save_path,range_tuple=None):
+def plot_pos_lon_standstill(agents_dict,stop_line,standstill,save_path,lim=None):
     plt.figure(figsize=(16, 10))
     for id in agents_dict.keys():
         for i in range(len(agents_dict[id]['pos_lon'])-1):
@@ -147,15 +153,15 @@ def plot_pos_lon_standstill(agents_dict,stop_line,standstill,save_path,range_tup
     plt.axhline(y=stop_line, color='g', linestyle='-', linewidth=4)
     plt.xlabel('Time (s)', fontsize = 30)
     plt.ylabel('Longitudinal position (m)', fontsize = 30)
-    if range_tuple != None:
-        plt.xlim([range_tuple[0], range_tuple[1]])
-        plt.ylim([range_tuple[2], range_tuple[3]])
+    if lim != None:
+        plt.xlim([lim[0], lim[1]])
+        plt.ylim([lim[2], lim[3]])
     #plt.title('Position along the segment with cycles')
     if save_path is not None:
         plt.savefig(save_path, bbox_inches="tight")
     plt.show()
 
-def plot_pos_lon_individual(agents_dict, id, stop_line,standstill,range_tuple=None):
+def plot_pos_lon_individual(agents_dict, id, stop_line,standstill,lim=None):
     plt.figure(figsize=(16, 10))
     colors = []
     for i in range(len(agents_dict[id]['pos_lon'])):
@@ -171,13 +177,13 @@ def plot_pos_lon_individual(agents_dict, id, stop_line,standstill,range_tuple=No
     plt.axhline(y=stop_line, color='g', linestyle='-', linewidth=2)
     plt.xlabel('Time (s)')
     plt.ylabel('Longitudinal position (m)')
-    if range_tuple != None:
-        plt.xlim([range_tuple[0], range_tuple[1]])
-        plt.ylim([range_tuple[2], range_tuple[3]])
+    if lim != None:
+        plt.xlim([lim[0], lim[1]])
+        plt.ylim([lim[2], lim[3]])
     #plt.title('Position along the segment with cycles')
     plt.show()
 
-def plot_pos_lon_cycles(agents_dict, stop_line,standstill,cycles,save_path,range_tuple=None):
+def plot_pos_lon_cycles(agents_dict, stop_line,standstill,cycles,save_path,lim=None):
     plt.figure(figsize=(16, 10))
     for id in agents_dict.keys():
         for i in range(len(agents_dict[id]['pos_lon'])-1):
@@ -193,15 +199,15 @@ def plot_pos_lon_cycles(agents_dict, stop_line,standstill,cycles,save_path,range
         plt.axvline(x=cycles[i], color='k', linestyle='--', linewidth=4)
     plt.xlabel('Time (s)', fontsize = 30)
     plt.ylabel('Longitudinal position (m)', fontsize = 30)
-    if range_tuple != None:
-        plt.xlim([range_tuple[0], range_tuple[1]])
-        plt.ylim([range_tuple[2], range_tuple[3]])
+    if lim != None:
+        plt.xlim([lim[0], lim[1]])
+        plt.ylim([lim[2], lim[3]])
     #plt.title('Position along the segment with cycles and standstill periods')
     if save_path is not None:
         plt.savefig(save_path, bbox_inches="tight")
     plt.show()
 
-def plot_pos_lon_acc_dec(agents_dict,stop_line,standstill,accel,decel,range_tuple=None):
+def plot_pos_lon_acc_dec(agents_dict,stop_line,standstill,accel,decel,lim=None):
     plt.figure(figsize=(16, 10))
     for id in agents_dict.keys():
         colors = ['b' for i in range(len(agents_dict[id]['pos_lon']))]
@@ -232,48 +238,57 @@ def plot_pos_lon_acc_dec(agents_dict,stop_line,standstill,accel,decel,range_tupl
         #plt.axvline(x=cycles[i], color='r', linestyle='--')
     plt.xlabel('Time (s)',fontsize=25)
     plt.ylabel('Longitudinal position (m)',fontsize=25)
-    if range_tuple != None:
-        plt.xlim([range_tuple[0], range_tuple[1]])
-        plt.ylim([range_tuple[2], range_tuple[3]])
+    if lim != None:
+        plt.xlim([lim[0], lim[1]])
+        plt.ylim([lim[2], lim[3]])
     #plt.title('Position along the segment with standstill, acceleration, and deceleration periods')
     plt.show()
 
-def plot_lon_pos_overtaking(agents_dict,overtakes,range_tuple=None):
+def plot_lon_pos_overtaking(agents_dict,overtakes,save_path,lim=None):
     plt.figure(figsize=(16, 10))
     for id in agents_dict.keys():
-        colors = ['b' for i in range(len(agents_dict[id]['pos_lon']))]
-        if (id in overtakes) == True:
-            for i in range(len(overtakes[id])):
-                start_index = overtakes[id][i][1]
-                end_index = overtakes[id][i][2]
-                colors[start_index:end_index+1] = ['r' for j in range(start_index,end_index+1)]
-        plt.scatter(agents_dict[id]['time'], agents_dict[id]['pos_lon'], c=colors, s=2)
-        plt.annotate(id, (agents_dict[id]['time'][0], agents_dict[id]['pos_lon'][0]), textcoords="offset points", xytext=(0,10), ha='center', fontsize=8)
-    plt.xlabel('Time (s)')
-    plt.ylabel('Longitudinal position (m)')
-    if range_tuple != None:
-        plt.xlim([range_tuple[0], range_tuple[1]])
-        plt.ylim([range_tuple[2], range_tuple[3]])
+        for i in range(len(agents_dict[id]['pos_lon'])-1):
+            is_overtaking = False
+            if (id in overtakes) == True:
+                for j in range(len(overtakes[id])):
+                    start_index = overtakes[id][j][1]
+                    end_index = overtakes[id][j][2]
+                    if i >= start_index and i <= end_index:
+                        is_overtaking = True
+                        break
+            segment_color = 'r' if is_overtaking else 'b'
+            plt.plot(agents_dict[id]['time'][i:i+2], agents_dict[id]['smooth_pos_lon'][i:i+2], c=segment_color, linewidth=4)
+        plt.annotate(id, (agents_dict[id]['time'][0], agents_dict[id]['pos_lon'][0]), textcoords="offset points", xytext=(0,10), ha='center', fontsize=14)
+    plt.xlabel('Time (s)',fontsize=30)
+    plt.ylabel('Longitudinal position (m)',fontsize=30)
+    if lim != None:
+        plt.xlim([lim[0], lim[1]])
+        plt.ylim([lim[2], lim[3]])
     #plt.title('Position along the segment with overtakings marked')
+    if save_path is not None:
+        plt.savefig(save_path, bbox_inches="tight")
     plt.show()
 
-def plot_overtake_behavior(agents_dict,id,overtake_behavior,range_tuple=None):
-    plt.figure(figsize=(16, 6))
+def plot_overtake_behavior(agents_dict,id,overtake_behavior,save_path,lim=None):
+    plt.figure(figsize=(16, 10))
     for overtaken in overtake_behavior[3]:
-        plt.plot(agents_dict[overtaken]['smooth_pos_lon'],agents_dict[overtaken]['smooth_pos_lat'],c='b')
-        plt.annotate(overtaken,(agents_dict[overtaken]['smooth_pos_lon'][0],agents_dict[overtaken]['smooth_pos_lat'][0]))
-    plt.plot(agents_dict[id]['smooth_pos_lon'],agents_dict[id]['smooth_pos_lat'],c='r')
-    plt.annotate(id,(agents_dict[id]['smooth_pos_lon'][0],agents_dict[id]['smooth_pos_lat'][0]))
+        plt.plot(agents_dict[overtaken]['smooth_pos_lon'],agents_dict[overtaken]['smooth_pos_lat'],c='b',linewidth=5,label='overtaken')
+        plt.annotate(overtaken,(agents_dict[overtaken]['smooth_pos_lon'][0],agents_dict[overtaken]['smooth_pos_lat'][0]), fontsize=14)
+    plt.plot(agents_dict[id]['smooth_pos_lon'],agents_dict[id]['smooth_pos_lat'],c='r',linewidth=5,label='overtaker')
+    plt.annotate(id,(agents_dict[id]['smooth_pos_lon'][0],agents_dict[id]['smooth_pos_lat'][0]), fontsize=14)
     start_index = overtake_behavior[1]
     end_index = overtake_behavior[2]
     start_pos_lon = agents_dict[id]['smooth_pos_lon'][start_index]
     end_pos_lon = agents_dict[id]['smooth_pos_lon'][end_index]
-    plt.axvline(x=start_pos_lon,c='y',linestyle='--')
-    plt.axvline(x=end_pos_lon,c='y',linestyle='--')
-    plt.xlabel('longitudinal position (m)')
-    plt.ylabel('lateral position (m)')
-    if range_tuple != None:
-        plt.xlim([range_tuple[0], range_tuple[1]])
-        plt.ylim([range_tuple[2], range_tuple[3]])
+    plt.axvline(x=start_pos_lon,c='y',linestyle='--',linewidth=3)
+    plt.axvline(x=end_pos_lon,c='y',linestyle='--',linewidth=3)
+    plt.xlabel('longitudinal position (m)',fontsize=30)
+    plt.ylabel('lateral position (m)',fontsize=30)
+    if lim != None:
+        plt.xlim([lim[0], lim[1]])
+        plt.ylim([lim[2], lim[3]])
+    plt.legend(fontsize=30)
     #plt.title('Lane-based positions of overtaker and overtaken(s)')
+    if save_path is not None:
+        plt.savefig(save_path, bbox_inches="tight")
     plt.show()

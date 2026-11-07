@@ -3,7 +3,7 @@ from statistics import mean
 from matplotlib import pyplot as plt
 import json
 
-from config import location, v_type, lane_id, dates, time_slots, output_directory, segment_bound, segment_role, lane_width
+from config import v_type, dates, time_slots, output_directory
 from features import compute_headways, plot_headway_log_survival, plot_headway_pdf
 
 def determine_headway_thres(headway_thres, look_ahead):
