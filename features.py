@@ -509,3 +509,188 @@ def plot_lat_speed_histogram(values, max_value, bin_size, output_directory):
     plt.tight_layout()
     plt.savefig(output_directory + "lat_speed_histogram.png")
     plt.show()
+
+# Functions needed for response time computation
+from scipy.stats import spearmanr, kendalltau
+from scipy.signal import detrend
+from scipy.ndimage import shift
+
+def smooth_accel(agents_dict, window_size=10):
+    for id in agents_dict.keys():
+        agents_dict[id]['smooth_acc_lon'] = agents_dict[id]['acc_lon']
+        # agents_dict[id]['smooth_acc_lat'] = agents_dict[id]['acc_lat']
+        if len(agents_dict[id]['time']) >= window_size:
+            agents_dict[id]['smooth_acc_lon'] = smooth(agents_dict[id]['acc_lon'],window_size)
+            # agents_dict[id]['smooth_acc_lat'] = smooth(agents_dict[id]['acc_lat'],window_size)
+    return agents_dict
+
+def lagged_score(a, dv, k, coeff_type="Spearman", min_overlap=30):
+    """
+    Correlation of a(t) with dv(t - k), using ONLY the samples where both exist.
+    k >= 0: dv delayed by k samples -> a[k:] vs dv[:n-k]
+    k <  0: dv advanced (diagnosis only) -> a[:n+k] vs dv[-k:]
+    Returns nan if the overlap is shorter than min_overlap or a signal is constant.
+    Means are removed inside the overlap window (true correlation coefficient),
+    so scores are comparable across lags.
+    """
+    n = len(a)
+    if min_overlap == 0:
+        x = a
+        y = shift(dv, int(k), order=0) # mode='nearest'
+    else:
+        if k >= 0:
+            x, y = a[k:], dv[:n - k]
+        else:
+            x, y = a[:n + k], dv[-k:]
+        if len(x) < min_overlap:
+            return np.nan
+    if np.std(x) == 0 or np.std(y) == 0:
+        return np.nan
+    if coeff_type == "Pearson":
+        s = np.corrcoef(x, y)[0, 1]
+    elif coeff_type == "Spearman":
+        s = spearmanr(x, y).statistic
+    elif coeff_type == "Kendall":
+        s = kendalltau(x, y).statistic
+    else:
+        raise NotImplementedError(coeff_type)
+    return float(s) if np.isfinite(s) else np.nan
+
+
+def lag_scores(dv, a, max_lag, coeff_type="Spearman", min_overlap=30):
+    """Scores for lags -max_lag..+max_lag (samples), overlap-only. nan where undefined."""
+    dv = np.asarray(dv, dtype=float)
+    a = np.asarray(a, dtype=float)
+
+    # dv = detrend(dv, type="linear")
+    # a  = detrend(a,  type="linear")
+
+    lags = np.arange(-max_lag, max_lag + 1)
+    scores = np.array([lagged_score(a, dv, int(k), coeff_type, min_overlap) for k in lags])
+    return lags, scores
+
+
+def plot_response_time_pdf(values, max_value, bin_size, output_directory, filename="response_time_pdf.png"):
+
+    values = np.asarray(values, dtype=float)
+    values = values[np.isfinite(values)]
+
+    # Keep values within the specified range (strictly positive for log-normal fit)
+    values = values[(values > 0) & (values <= max_value)]
+
+    # Define bins
+    bins = np.arange(0, max_value + bin_size, bin_size)
+
+    # Compute density histogram
+    pdf, edges = np.histogram(values, bins=bins, density=True)
+
+    # Bin centers
+    x = (edges[:-1] + edges[1:]) / 2
+
+    # Fit log-normal distribution
+    shape, loc, scale = lognorm.fit(values)  # , floc=0
+    mu = np.log(scale)
+    sigma = shape
+    print('mean of lognormal fit: ', loc + np.exp(mu + sigma**2/2), 'std of lognormal fit: ', np.sqrt((np.exp(sigma**2) - 1) * np.exp(2 * mu + sigma**2)))
+    x_smooth = np.linspace(0.01, max_value, 500)
+    fitted_pdf = lognorm.pdf(x_smooth, shape, loc=loc, scale=scale)
+
+    # Plot
+    plt.figure(figsize=(8, 5))
+    plt.plot(x, pdf, marker='o', lw=1.5, label="Empirical")
+    plt.plot(x_smooth, fitted_pdf, "r--", lw=2, label="Log-normal")
+    plt.legend(loc="upper right", fontsize=20)
+    plt.xlabel("Response time (s)", fontsize=20)
+    plt.ylabel("Probability density", fontsize=20)
+    plt.grid(alpha=0.3)
+    plt.tight_layout()
+    plt.savefig(output_directory + filename)
+    plt.show()
+
+    return mu, sigma
+
+def _twin_plot(ax, t_dv, dv, t_a, a, xlim, ylim_dv, ylim_a):
+    ax.plot(t_dv, dv, color="black")
+    ax.set_xlabel("Time (s)")
+    ax.set_ylabel("Speed diff.\n(m/s)")
+    ax.set_xlim(xlim)
+    ax.set_ylim(ylim_dv)
+    ax2 = ax.twinx()
+    ax2.plot(t_a, a, color="#D95F02")
+    ax2.set_ylabel("Acc. follower\n(m/s$^2$)", color="#D95F02")
+    ax2.tick_params(axis="y", colors="#D95F02")
+    ax2.set_ylim(ylim_a)
+    return ax2
+
+def plot_episode_response_time(episodes, follower_id, ep_idx=0, dt=0.1, max_delay=5.0,
+                               coeff_type="Spearman", save_path=None):
+    if follower_id not in episodes:
+        raise KeyError(f"Follower {follower_id} not in episodes "
+                       f"(available: {list(episodes.keys())[:10]}...)")
+    eps = episodes[follower_id]
+    if not (0 <= ep_idx < len(eps)):
+        raise IndexError(f"Follower {follower_id} has {len(eps)} episode(s); got ep_idx={ep_idx}")
+    ep = eps[ep_idx]
+
+    t = np.asarray(ep["time"], dtype=float)
+    t = t - t[0]
+    dv = np.asarray(ep["rel_speed"], dtype=float)        # leader - follower
+    a = np.asarray(ep["follower_acc"], dtype=float)
+
+    max_lag = int(round(max_delay / dt))
+    lags, scores = lag_scores(dv, a, max_lag, coeff_type)
+
+    sc_pos = np.where(lags >= 0, scores, np.nan)
+    k_star = lags[np.nanargmax(sc_pos)]
+    tau = k_star * dt
+    k_glob = lags[np.nanargmax(scores)]
+
+    pad = lambda x: (np.nanmin(x) - 0.15 * np.ptp(x), np.nanmax(x) + 0.15 * np.ptp(x))
+    xlim = (t[0], t[-1] + tau)
+    ylim_dv, ylim_a = pad(dv), pad(a)
+
+    # Scaled signals (same scaling as the estimator: max absolute value)
+    from scipy.signal import detrend
+    dv_s = detrend(dv, type="linear")
+    a_s = detrend(a,  type="linear")
+
+    fig = plt.figure(figsize=(10, 8))
+    gs = fig.add_gridspec(3, 2)
+    ax_meas = fig.add_subplot(gs[0, :])
+    ax_cc = fig.add_subplot(gs[1, :])
+    ax_scaled = fig.add_subplot(gs[2, 0])
+    ax_shift = fig.add_subplot(gs[2, 1])
+
+    # 1) measured signals
+    _twin_plot(ax_meas, t, dv, t, a, xlim, ylim_dv, ylim_a)
+    ax_meas.set_title("Signals measured")
+
+    # 2) cross-correlation
+    ax_cc.plot(lags, scores, color="black")
+    ax_cc.axvline(k_star, color="r", ls="--", lw=1)
+    ax_cc.set_title(f"Cross-correlation between signals (max. at {tau:.1f} s, {coeff_type})")
+    ax_cc.set_xlabel(f"Lag between time series ({dt} s)")
+    ax_cc.set_ylabel("Correlation")
+
+    # 3a) left: shifted and scaled (both signals in [-1, 1], single axis)
+    ax_scaled.plot(t + tau, dv_s, color="black", label="Speed diff.")
+    ax_scaled.plot(t, a_s, color="#D95F02", label="Acc. follower")
+    ax_scaled.set_xlim(xlim)
+    ax_scaled.set_ylim(-1.15, 1.15)
+    ax_scaled.set_title("Signals shifted and scaled")
+    ax_scaled.set_xlabel("Time (s)")
+    ax_scaled.set_ylabel("Scaled signal (-)")
+    ax_scaled.legend(fontsize=7, loc="best")
+
+    # 3b) right: shifted, original units
+    _twin_plot(ax_shift, t + tau, dv, t, a, xlim, ylim_dv, ylim_a)
+    ax_shift.set_title("Signals shifted")
+
+    fig.suptitle(f"Follower {follower_id}, leader {ep['leader_id']}, episode {ep_idx} "
+                 f"(stored tau = {ep.get('tau_s', np.nan):.1f} s, "
+                 f"global peak at {k_glob*dt:.1f} s)", fontsize=9, y=0.995)
+    fig.tight_layout()
+    if save_path:
+        fig.savefig(save_path, dpi=200)
+    plt.show()
+    return tau

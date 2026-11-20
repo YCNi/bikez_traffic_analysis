@@ -8,7 +8,7 @@ from read_data import read_data
 from visualization import plot_2D, plot_2D_raw, plot_2D_movement, plot_2D_segment, plot_2D_segment_in_bike_lane, plot_2D_individual, plot_pos_lon, plot_pos_lon_cycles, plot_pos_lon_individual, plot_pos_lon_standstill
 from filter import filter_in_bike_lane, filter_in_segment, filter_car_lane
 from detection_functions import detect_standstill, find_cycles, find_pass_interval, find_reverse_parking, manual_clean_cycles
-from features import smooth_pos_speed
+from features import smooth_accel, smooth_pos_speed
 from config import location, v_type, lane_id, dates, time_slots, segment_bound, segment_role, file_directory, intersection_type, is_forward, lane_width, output_directory, stop_line
 
 def prepare_feature(standstill_time_thres=2, standstill_fluc_thres=0.3, standstill_dist_thres=2, pass_interval_thres=5):
@@ -55,6 +55,7 @@ def prepare_feature(standstill_time_thres=2, standstill_fluc_thres=0.3, standsti
                 pickle.dump(reverse_parking_agents, f)
 
             agents_segment_dict = smooth_pos_speed(agents_segment_dict, window_size=10)
+            agents_segment_dict = smooth_accel(agents_segment_dict, window_size=10)
             with open(output_directory + "agents_segment_dict_" + date + "_" + time_slot + ".pkl", "wb") as f:
                 pickle.dump(agents_segment_dict, f)
             

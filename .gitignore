@@ -1,6 +1,7 @@
 *.iml
 *.pyc
 *.xml
+output/
 overall.py
 aggregate.py
 unsignalized_selforganization.py

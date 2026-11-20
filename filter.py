@@ -28,7 +28,7 @@ def filter_in_bike_lane(agents_dict):
         for i in range(len(agents_dict[id]['in_bike_lane'])):
             if agents_dict[id]['in_bike_lane'][i] != 0:
                 if (id in agents_target.keys()) == False:
-                    agents_target[id] = {'index':[], 'time':[], 'pos_lon': [], 'pos_lat': [], 'speed_lon': [], 'speed_lat': [], 'smooth_pos_lon': [], 'smooth_pos_lat': [], 'smooth_speed_lon': [], 'smooth_speed_lat': [], 'acc_lon':[]}
+                    agents_target[id] = {'index':[], 'time':[], 'pos_lon': [], 'pos_lat': [], 'speed_lon': [], 'speed_lat': [], 'smooth_pos_lon': [], 'smooth_pos_lat': [], 'smooth_speed_lon': [], 'smooth_speed_lat': [], 'smooth_acc_lon': [], 'acc_lon':[]}
                 agents_target[id]['index'].append(i)
                 agents_target[id]['time'].append(agents_dict[id]['time'][i])
                 agents_target[id]['pos_lon'].append(agents_dict[id]['pos_lon'][i])
@@ -39,6 +39,7 @@ def filter_in_bike_lane(agents_dict):
                 agents_target[id]['smooth_pos_lat'].append(agents_dict[id]['smooth_pos_lat'][i])
                 agents_target[id]['smooth_speed_lon'].append(agents_dict[id]['smooth_speed_lon'][i])
                 agents_target[id]['smooth_speed_lat'].append(agents_dict[id]['smooth_speed_lat'][i])
+                agents_target[id]['smooth_acc_lon'].append(agents_dict[id]['smooth_acc_lon'][i])
                 agents_target[id]['acc_lon'].append(agents_dict[id]['acc_lon'][i])
     return agents_target
 
@@ -48,7 +49,7 @@ def filter_car_lane(agents_dict,lane_id):
         for i in range(len(agents_dict[id]['car_lane'])):
             if agents_dict[id]['car_lane'][i] == lane_id:
                 if (id in agents_target.keys()) == False:
-                    agents_target[id] = {'index':[], 'time':[], 'pos_lon': [], 'pos_lat': [], 'speed_lon': [], 'speed_lat': [], 'smooth_pos_lon': [], 'smooth_pos_lat': [], 'smooth_speed_lon': [], 'smooth_speed_lat': [], 'acc_lon':[]}
+                    agents_target[id] = {'index':[], 'time':[], 'pos_lon': [], 'pos_lat': [], 'speed_lon': [], 'speed_lat': [], 'smooth_pos_lon': [], 'smooth_pos_lat': [], 'smooth_speed_lon': [], 'smooth_speed_lat': [], 'smooth_acc_lon': [], 'acc_lon':[]}
                 agents_target[id]['index'].append(i)
                 agents_target[id]['time'].append(agents_dict[id]['time'][i])
                 agents_target[id]['pos_lon'].append(agents_dict[id]['pos_lon'][i])
@@ -59,5 +60,6 @@ def filter_car_lane(agents_dict,lane_id):
                 agents_target[id]['smooth_pos_lat'].append(agents_dict[id]['smooth_pos_lat'][i])
                 agents_target[id]['smooth_speed_lon'].append(agents_dict[id]['smooth_speed_lon'][i])
                 agents_target[id]['smooth_speed_lat'].append(agents_dict[id]['smooth_speed_lat'][i])
+                agents_target[id]['smooth_acc_lon'].append(agents_dict[id]['smooth_acc_lon'][i])
                 agents_target[id]['acc_lon'].append(agents_dict[id]['acc_lon'][i])
     return agents_target

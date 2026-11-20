@@ -38,6 +38,8 @@ def find_pass_interval(agents_dict,stop_line, standstill, plot=True):
 def find_cycles(pass_time_dict_sort,pass_interval,thres):
     pass_time = list(pass_time_dict_sort.values())
     cycles = [0]
+    if len(pass_time) == 0:
+        return cycles
     for i in range(len(pass_interval)):
         if pass_interval[i] > thres:
             cycles.append(pass_time[i])
