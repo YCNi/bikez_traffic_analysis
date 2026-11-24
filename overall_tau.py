@@ -128,15 +128,15 @@ def plot_panel(ax, values, fit, letter):
     # same styling as plot_response_time_pdf in features.py
     ax.plot(x, pdf, marker='o', lw=1.5, label="Empirical")
     ax.plot(x_smooth, fitted, "r--", lw=2, label="Log-normal")
-    ax.set_xlabel("Response time (s)", fontsize=20)
-    ax.set_ylabel("Probability density", fontsize=20)
+    ax.set_xlabel("Response time (s)", fontsize=16)
+    ax.set_ylabel("Probability density", fontsize=16)
     ax.set_xlim(0, max_delay_s)
     ax.set_ylim(bottom=0)
     # panel letter: plain text, above and to the left of the axes (outside the frame)
-    ax.text(-0.16, 0.96, f"({letter})", transform=ax.transAxes, fontsize=20,
+    ax.text(-0.16, 0.96, f"({letter})", transform=ax.transAxes, fontsize=16,
             ha="left", va="bottom")
     ax.grid(alpha=0.3)
-    ax.legend(loc="upper right", fontsize=20)
+    ax.legend(loc="upper right", fontsize=16)
 
 
 def main():

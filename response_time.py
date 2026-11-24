@@ -12,7 +12,7 @@ from features import lag_scores, lagged_score
 POS_LON = "smooth_pos_lon"
 POS_LAT = "smooth_pos_lat"
 SPEED_LON = "smooth_speed_lon"
-ACC_LON = "acc_lon"
+ACC_LON = "smooth_acc_lon"
 
 
 def extract_all_episodes(agents_dict, v_type, look_ahead, standstill,
@@ -57,8 +57,8 @@ def extract_all_episodes(agents_dict, v_type, look_ahead, standstill,
             leader, min_spacing, lead_idx = None, float('inf'), None
 
             valid = ego_speed[i] > 0
-            if valid and len(standstill[id]) > 0 and in_standstill(ego_time, standstill[id]):
-                valid = False
+            # if valid and len(standstill[id]) > 0 and in_standstill(ego_time, standstill[id]):
+            #     valid = False
 
             if valid:
                 for other_id, tmap in t_index.items():
@@ -71,9 +71,10 @@ def extract_all_episodes(agents_dict, v_type, look_ahead, standstill,
                                            agents_dict[other_id][POS_LAT][k], v_type):
                             leader, min_spacing, lead_idx = other_id, spacing, k
 
-                if leader is not None and len(standstill[leader]) > 0:
-                    if in_standstill(ego_time, standstill[leader]):
-                        leader = None
+                # this was for headway so as not to divide by zero, but we don't need it for spacing
+                # if leader is not None and len(standstill[leader]) > 0:
+                #     if in_standstill(ego_time, standstill[leader]):
+                #         leader = None
 
             if leader is None:
                 close_current()
@@ -103,6 +104,10 @@ def extract_all_episodes(agents_dict, v_type, look_ahead, standstill,
 
             f_speed = ego_speed[ii]
             l_speed = np.asarray(agents_dict[leader_id][SPEED_LON], dtype=float)[jj]
+
+            # skip episodes in which neither agent ever moves
+            if max(np.abs(f_speed).max(), np.abs(l_speed).max()) <= 0.1:
+                continue
 
             eps.append({
                 'leader_id':      leader_id,
@@ -242,22 +247,22 @@ def analyze_response_times(look_ahead, coeff_type="Pearson", dt=0.1, max_delay_s
     # ax.hist(df.tau[~df.events], bins=bins, alpha=0.6, label="no peaks")
     # ax.set_xlabel("tau (s)"); ax.legend(); plt.show()
 
-    # # Plot one candidate episode for visual inspection
-    # cands = [(key, i, len(ep["time"])) for key, eps in episodes_all.items()
-    #          for i, ep in enumerate(eps)
-    #          if not np.isnan(ep["tau_s"]) and not ep["tau_at_boundary"] and ep["full_range"]
-    #          and abs(ep["tau_s"] - 1.5) < 0.5]
+    # Plot one candidate episode for visual inspection
+    cands = [(key, i, len(ep["time"])) for key, eps in episodes_all.items()
+             for i, ep in enumerate(eps)
+             if not np.isnan(ep["tau_s"]) and not ep["tau_at_boundary"] and ep["full_range"]
+             and abs(ep["tau_s"] - 1.5) < 0.5]
     
-    # # Option A: deterministic, take the longest candidate
-    # key, i, n = max(cands, key=lambda c: c[2])
+    # Option A: deterministic, take the longest candidate
+    key, i, n = max(cands, key=lambda c: c[2])
 
-    # # Option B: random, with probability proportional to length (longer = more likely)
-    # # rng = np.random.default_rng(0)
-    # # lengths = np.array([c[2] for c in cands], dtype=float)
-    # # key, i, n = cands[rng.choice(len(cands), p=lengths / lengths.sum())]
-    # # print(f"Follower {key}, episode {i}, {n} samples ({n * dt:.1f} s)")
+    # Option B: random, with probability proportional to length (longer = more likely)
+    # rng = np.random.default_rng(0)
+    # lengths = np.array([c[2] for c in cands], dtype=float)
+    # key, i, n = cands[rng.choice(len(cands), p=lengths / lengths.sum())]
+    # print(f"Follower {key}, episode {i}, {n} samples ({n * dt:.1f} s)")
 
-    # plot_episode_response_time(episodes_all, key, i, dt=dt, max_delay=max_delay_s, coeff_type=coeff_type)
+    plot_episode_response_time(episodes_all, key, i, dt=dt, max_delay=max_delay_s, coeff_type=coeff_type)
 
     return
 

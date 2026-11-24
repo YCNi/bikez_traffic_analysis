@@ -4,15 +4,15 @@ import json
 
 from tools import find_segment_role
 
-location = 10
-v_type = 'vehicles' # bikes or vehicles
+location = 13
+v_type = 'bikes' # bikes or vehicles
 dates = ['2025-09-30'] # '2025-06-16','2025-06-17','2025-09-29','2025-09-30'
-time_slots = ['AM1','AM2','AM3','AM4','AM5','AM6'] # 'AM1','AM2','AM3','AM4','AM5','AM6','PM1','PM2','PM3','PM4','PM5','PM6'
+time_slots = ['PM1','PM2','PM3'] # 'AM1','AM2','AM3','AM4','AM5','AM6','PM1','PM2','PM3','PM4','PM5','PM6'
 # movement = None
-segment = 'BirmensdorferstrW'
-bound = 'EB'
+segment = 'BaslerstrE'
+bound = 'WB'
 intersection_type = 'signalized' # signalized or unsignalized
-lane_id = 1 # 'b' for bike lane or number of car lane
+lane_id = 'b' # 'b' for bike lane or number of car lane
 
 # file_directory = "C:\\Users\\yingni\\Documents\\BikeZ_data_published\\"
 file_directory = "C:/Users/ShaimaaElBaklish/OneDrive - ETH Zurich/BikeZ-Subsampled/"
