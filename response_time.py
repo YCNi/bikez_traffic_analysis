@@ -8,6 +8,7 @@ from scipy.signal import detrend, find_peaks
 from config import v_type, dates, time_slots, output_directory
 from features import lateral_overlap, in_standstill, plot_episode_response_time, plot_response_time_pdf
 from features import lag_scores, lagged_score
+from id_switch import close_pair_metric, find_id_switch_suspects, plot_standstill_spacetime, is_suspect, suspect_intervals
 
 POS_LON = "smooth_pos_lon"
 POS_LAT = "smooth_pos_lat"
@@ -16,7 +17,7 @@ ACC_LON = "smooth_acc_lon"
 
 
 def extract_all_episodes(agents_dict, v_type, look_ahead, standstill,
-                         reverse_agents, dt, min_samples=40):
+                         reverse_agents, dt, min_samples=40, suspect_intervals=None):
     """
     For each follower, find ALL continuous episodes with the same leader.
 
@@ -31,6 +32,7 @@ def extract_all_episodes(agents_dict, v_type, look_ahead, standstill,
         leader_id, time, spacing, headway, follower_speed, leader_speed,
         rel_speed (leader - follower), follower_acc
     """
+    sus = suspect_intervals or {}
     # time -> index lookup per agent (replaces the O(n) list.index call)
     t_index = {aid: {t: k for k, t in enumerate(a['time'])}
                for aid, a in agents_dict.items() if aid not in reverse_agents}
@@ -56,7 +58,7 @@ def extract_all_episodes(agents_dict, v_type, look_ahead, standstill,
         for i, ego_time in enumerate(times):
             leader, min_spacing, lead_idx = None, float('inf'), None
 
-            valid = ego_speed[i] > 0
+            valid = (ego_speed[i] >= 0) and not is_suspect(sus, id, ego_time)
             # if valid and len(standstill[id]) > 0 and in_standstill(ego_time, standstill[id]):
             #     valid = False
 
@@ -75,6 +77,8 @@ def extract_all_episodes(agents_dict, v_type, look_ahead, standstill,
                 # if leader is not None and len(standstill[leader]) > 0:
                 #     if in_standstill(ego_time, standstill[leader]):
                 #         leader = None
+                if is_suspect(sus, leader, ego_time):
+                    leader = None
 
             if leader is None:
                 close_current()
@@ -176,7 +180,7 @@ def compute_episode_response_times(episodes, dt, max_delay=5.0, coeff_type="Pear
     return episodes
 
 
-def analyze_response_times(look_ahead, coeff_type="Pearson", dt=0.1, max_delay_s=5.0, min_samples=40):
+def analyze_response_times(look_ahead, coeff_type="Pearson", dt=0.1, max_delay_s=5.0, min_samples=40, show_plots=False):
     tau_values_all = []
     episodes_all = {}   # keyed by (date, time_slot, follower_id)
     for i in range(len(dates)):
@@ -190,8 +194,13 @@ def analyze_response_times(look_ahead, coeff_type="Pearson", dt=0.1, max_delay_s
                     standstill = pickle.load(f)
                 with open(output_directory + "reverse_parking_agents_" + date + "_" + time_slot + ".pkl", "rb") as f:
                     reverse_parking_agents = pickle.load(f)
-    
-                episodes = extract_all_episodes(agents_lane_dict, v_type, look_ahead, standstill, reverse_parking_agents, dt, min_samples)
+
+                if v_type == 'bikes':
+                    suspects = find_id_switch_suspects(agents_lane_dict, dt=dt, window_s=0.5, jump_min=1.0, pair_tol=0.5, pos_key="pos_lon")
+                    siv = suspect_intervals(suspects, margin_s=1.0, merge_gap_s=5.0)
+                else:
+                    siv = None
+                episodes = extract_all_episodes(agents_lane_dict, v_type, look_ahead, standstill, reverse_parking_agents, dt, min_samples, suspect_intervals=siv)
                 episodes = compute_episode_response_times(episodes, dt, max_delay_s, coeff_type, min_samples)
                 episodes_all.update({(date, time_slot, fid): eps for fid, eps in episodes.items()})
                 
@@ -231,58 +240,30 @@ def analyze_response_times(look_ahead, coeff_type="Pearson", dt=0.1, max_delay_s
     with open(output_directory + "statistics_summary.json", "w", encoding="utf-8") as file:
             json.dump(summary, file, indent=4)
 
-    # import pandas as pd
-    # rows = []
-    # for (d, ts, fid), eps in episodes_all.items():
-    #     for i, ep in enumerate(eps):
-    #         if np.isnan(ep["tau_s"]) or ep["tau_at_boundary"] or not ep["full_range"]:
-    #             continue
-    #         rows.append((d, ts, fid, i, ep["tau_s"], ep["score_max"], has_events(ep)))
-    # df = pd.DataFrame(rows, columns=["date", "slot", "fid", "i", "tau", "score", "events"])
-    # print(df.groupby("events")["tau"].agg(["count", "mean", "median", "std"]))
+    if show_plots:
+        # Plot one candidate episode for visual inspection
+        cands = [(key, i, len(ep["time"])) for key, eps in episodes_all.items()
+                for i, ep in enumerate(eps)
+                if not np.isnan(ep["tau_s"]) and not ep["tau_at_boundary"] and ep["full_range"]
+                and abs(ep["tau_s"] - mean_tau) <= 0.5]
+        
+        # Option A: deterministic, take the longest candidate
+        key, i, n = max(cands, key=lambda c: c[2])
 
-    # fig, ax = plt.subplots(figsize=(6, 3.5))
-    # bins = np.arange(0, max_delay_s + 0.1, 0.25)
-    # ax.hist(df.tau[df.events], bins=bins, alpha=0.6, label="peaks in dv and a")
-    # ax.hist(df.tau[~df.events], bins=bins, alpha=0.6, label="no peaks")
-    # ax.set_xlabel("tau (s)"); ax.legend(); plt.show()
+        # Option B: random, with probability proportional to length (longer = more likely)
+        # rng = np.random.default_rng(0)
+        # lengths = np.array([c[2] for c in cands], dtype=float)
+        # key, i, n = cands[rng.choice(len(cands), p=lengths / lengths.sum())]
+        # print(f"Follower {key}, episode {i}, {n} samples ({n * dt:.1f} s)")
 
-    # Plot one candidate episode for visual inspection
-    cands = [(key, i, len(ep["time"])) for key, eps in episodes_all.items()
-             for i, ep in enumerate(eps)
-             if not np.isnan(ep["tau_s"]) and not ep["tau_at_boundary"] and ep["full_range"]
-             and abs(ep["tau_s"] - 1.5) < 0.5]
-    
-    # Option A: deterministic, take the longest candidate
-    key, i, n = max(cands, key=lambda c: c[2])
-
-    # Option B: random, with probability proportional to length (longer = more likely)
-    # rng = np.random.default_rng(0)
-    # lengths = np.array([c[2] for c in cands], dtype=float)
-    # key, i, n = cands[rng.choice(len(cands), p=lengths / lengths.sum())]
-    # print(f"Follower {key}, episode {i}, {n} samples ({n * dt:.1f} s)")
-
-    plot_episode_response_time(episodes_all, key, i, dt=dt, max_delay=max_delay_s, coeff_type=coeff_type)
+        plot_episode_response_time(episodes_all, key, i, dt=dt, max_delay=max_delay_s, coeff_type=coeff_type)
 
     return
-
-
-def n_events(x, min_prom):
-    """Number of prominent interior extrema (peaks + troughs)."""
-    x = np.asarray(x, dtype=float)
-    p, _ = find_peaks(x, prominence=min_prom)
-    q, _ = find_peaks(-x, prominence=min_prom)
-    return len(p) + len(q)
-
-def has_events(ep, dv_prom=0.3, a_prom=0.1):
-    # dv_prom in m/s, a_prom in m/s^2: guesses, set them from the data
-    return (n_events(ep["rel_speed"], dv_prom) > 0 and
-            n_events(ep["follower_acc"], a_prom) > 0)
 
 
 if __name__ == "__main__":
     print("Analyzing response times...")
     if v_type == 'bikes':
-        analyze_response_times(look_ahead = 60, coeff_type="Spearman", max_delay_s=5.0, min_samples=40)
+        analyze_response_times(look_ahead = 60, coeff_type="Spearman", max_delay_s=5.0, min_samples=40, show_plots=True)
     elif v_type == 'vehicles':
-        analyze_response_times(look_ahead = 100, coeff_type="Spearman", max_delay_s=5.0, min_samples=40)
+        analyze_response_times(look_ahead = 100, coeff_type="Spearman", max_delay_s=5.0, min_samples=40, show_plots=True)

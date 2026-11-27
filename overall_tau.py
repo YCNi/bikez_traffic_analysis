@@ -11,6 +11,8 @@ from scipy.stats import lognorm
 # --------------------------------------------------------------------------
 # User settings
 # --------------------------------------------------------------------------
+# NEEDS EACH SEGMENT RESULTS TO BE RUN AND DONE. ---> GO TO overall_rt.py INSTEAD!
+
 # Entries are (location, segment_bound) or (location, segment_bound, lane_id).
 # Bicycles use the bike lane ('b') by default; vehicles need an explicit lane.
 # Leave a list empty to leave that panel out of the figure.
