@@ -13,7 +13,10 @@ This repository contains the code to analyze traffic flow properties, including 
 
 The data processing pipeline is not part of this repository and can be found [here](https://github.com/shaimaa-elbaklish/bikeZ_processing.git). 
 
-## Config.py
+## config.py
+...
+
+## prepare_feature.py
 ...
 
 ## To cite
