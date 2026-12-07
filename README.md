@@ -10,6 +10,8 @@ This repository contains the code to analyze traffic flow properties, including 
 
 The data processing pipeline is not part of this repository and can be found [here](https://github.com/shaimaa-elbaklish/bikeZ_processing.git). 
 
+Different from pure statistical approaches proposed in the past, this framework aims to utilize the full potential of trajectories by first identifying behavioural features, such as standstill and overtaking, with rule-based logic before analysing the properties.
+
 ## config.py
 Specify the location, vehicle type, dates, time slots, segment, bound, lane to be analysed here.
 The file directory where the data are stored also needs to be customized.
@@ -22,7 +24,7 @@ A `statistics_summary.json` file is created to store the important output values
 The data are first filtered based on the segment and lane selected here. Non-moving (parked) agents and those moving in the reverse direction are excluded.
 An additional data smoothing is performed.
 Standstill phases are detected for every agent.
-If the segment is an approaching segment toward a signalized intersection, the departure cycles would be found.
+If the segment is an approach segment toward a signalized intersection, the departure cycles would be found.
 
 The input parameters include the time threshold and fluctuation threshold for detecting a standstill phase. A distance threshold also needs to be specified to combine closely-spaced standstill phases.
 A passing interval threshold determines when the passing event is in a new departure cycle.
@@ -38,18 +40,19 @@ The distribution is analysed by fitting a log-normal distribution.
 This needs to be performed before the analysis of maximum speeds.
 
 ## lateral_dynamics.py
-This lateral dynamics during overtaking manoeuvres are analysed by first finding all the overtaking events.
+For all departure segments, the lateral dynamics during overtaking manoeuvres are analysed by first finding all the overtaking events from all the trajectory crossings.
 The start of overtaking is identified based on a lateral movement distance threshold, which can be modified in `overtaking.py`.
 
 For every event, the lateral acceleration is analysed by fitting a constant acceleration movement profile.
 The maximum lateral speed reached is also analysed.
 
 ## max_speed.py
-Using the following headway information, the maximum speeds of all agents on the target lane are then found.
-The distribution is fitted with a normal distribution.
+For all departure segments, the maximum speeds of all agents on the target lane are then found.
+If the following headway is smaller than a pre-defined threshold, the speed value is excluded as the agent is considered to be traveling in the following condition in that time instance.
+The distribution is then fitted with a normal distribution.
 
 ## approach_attributes.py
-With the standstill phases and departure cycles identified in `prepare_feature.py`, the queues are found.
+With the standstill phases and departure cycles identified in `prepare_feature.py`, the queues are found for all approach segment.
 A queue stores the vehicle IDs and their longitudinal positions.
 This enables the analysis of jam spacings and saturated (discharge) headways.
 
