@@ -7,7 +7,7 @@ from features import find_queues, compute_jam_spacing, compute_sat_hw, get_decel
 from visualization import plot_pos_lon_acc_dec
 from config import v_type, dates, time_slots, segment_role, intersection_type, output_directory, lane_width
 
-def compute_approach_attributes(d_speed_thres = 0.1):
+def compute_approach_attributes(speed_diff_thres = 0.1):
 
     if v_type == 'bikes':
         jam_spacing_min_thres = 0
@@ -55,8 +55,8 @@ def compute_approach_attributes(d_speed_thres = 0.1):
             sat_hws = compute_sat_hw(queues,pass_time_dict)
             sat_hw_all.extend(sat_hws)
 
-            dec_profiles = get_decel_profiles(agents_lane_dict,standstill,d_speed_thres,window_size=10)
-            acc_profiles = get_accel_profiles(agents_lane_dict,standstill,d_speed_thres,window_size=10)
+            dec_profiles = get_decel_profiles(agents_lane_dict,standstill,speed_diff_thres,window_size=10)
+            acc_profiles = get_accel_profiles(agents_lane_dict,standstill,speed_diff_thres,window_size=10)
             #plot_pos_lon_acc_dec(agents_lane_dict,stop_line,standstill,acc_profiles,dec_profiles)
             dec = [dec_profiles[id][t] for id in dec_profiles.keys() if dec_profiles[id] is not None for t in dec_profiles[id].keys()]
             dec_all.extend(dec)

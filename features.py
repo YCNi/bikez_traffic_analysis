@@ -67,42 +67,6 @@ def compute_headways(agents_dict,v_type,look_ahead,standstill,reverse_agents):
                 headway[id,ego_time] = (leader, hw)
     return headway
 
-def plot_headway_log_survival(values, max_value, bin_size, hw_thres, output_directory):
-
-    values = np.asarray(values)
-
-    # Keep only values within range
-    values = values[(values >= 0) & (values <= max_value)]
-
-    # Histogram
-    bins = np.arange(0, max_value + bin_size, bin_size)
-    counts, edges = np.histogram(values, bins=bins)
-
-    # Probability mass in each bin
-    pdf = counts / counts.sum()
-
-    # Cumulative distribution
-    cdf = np.cumsum(pdf)
-
-    # Survival function
-    survival = 1 - cdf
-
-    # Avoid log10(0)
-    survival[survival <= 0] = np.nan
-
-    # Bin centers
-    x = (edges[:-1] + edges[1:]) / 2
-
-    plt.figure(figsize=(6,4))
-    plt.plot(x, np.log10(survival), marker='o')
-    plt.vlines(hw_thres, ymin=np.nanmin(np.log10(survival)), ymax=np.nanmax(np.log10(survival)), colors='r', linestyles='dashed', label=f'Headway Threshold = {hw_thres}s')
-    plt.xlabel("Headway (s)")
-    plt.ylabel(r"$\log_{10}(1-\mathrm{CDF})$")
-    plt.grid(True, alpha=0.3)
-    plt.tight_layout()
-    #plt.savefig(output_directory + "headway_log_survival.png")
-    plt.show()
-
 def plot_headway_pdf(values, max_value, bin_size, output_directory):
 
     values = np.asarray(values)
@@ -133,9 +97,12 @@ def plot_headway_pdf(values, max_value, bin_size, output_directory):
     plt.legend(loc="upper right",fontsize=20)
     plt.xlabel("Headway (s)",fontsize=20)
     plt.ylabel("Probability density",fontsize=20)
+    plt.xticks(fontsize=15)
+    plt.yticks(fontsize=15)
     plt.grid(alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "headway_pdf.png")
+    if output_directory is not None:
+        plt.savefig(output_directory + "headway_pdf.svg", bbox_inches="tight")
     plt.show()
 
     return mu, sigma
@@ -164,9 +131,12 @@ def plot_max_speed_pdf(values, max_value, bin_size, output_directory):
     plt.legend(loc="upper right",fontsize=20)
     plt.xlabel("Maximum speed (m/s)",fontsize=20)
     plt.ylabel("Probability density",fontsize=20)
+    plt.xticks(fontsize=15)
+    plt.yticks(fontsize=15)
     plt.grid(alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "max_speed_histogram.png")
+    if output_directory is not None:
+        plt.savefig(output_directory + "max_speed_histogram.svg", bbox_inches="tight")
     plt.show()
 
     return mu, sigma
@@ -312,7 +282,7 @@ def find_accel_start(times,standstill_end):
             break
     return index
 
-def find_accel_end(speed,start,thres,window_size=10):
+def find_accel_end(speed,start,speed_diff_thres,window_size=10):
     end_index = None
     if start is None:
         return end_index
@@ -322,17 +292,17 @@ def find_accel_end(speed,start,thres,window_size=10):
                 break
             next_d_speed = speed[i+1] - speed[i]
             window_d_speed = speed[i+window_size] - speed[i]
-            if next_d_speed < 0 and window_d_speed < thres:
+            if next_d_speed < 0 and window_d_speed < speed_diff_thres:
                 end_index = i
                 break
     return end_index
 
-def get_accel_profiles(agents_dict,standstill,d_speed_thres,window_size=10):
+def get_accel_profiles(agents_dict,standstill,speed_diff_thres,window_size=10):
     accel = {}
     for id in agents_dict.keys():
         if len(standstill[id]) > 0:
             accel_start = find_accel_start(agents_dict[id]['time'],standstill[id][-1][1])
-            accel_end = find_accel_end(agents_dict[id]['smooth_speed_lon'],accel_start,d_speed_thres,window_size)
+            accel_end = find_accel_end(agents_dict[id]['smooth_speed_lon'],accel_start,speed_diff_thres,window_size)
             if accel_start is not None and accel_end is not None:
                 accel[id] = {agents_dict[id]['time'][i]: agents_dict[id]['acc_lon'][i] for i in range(accel_start,accel_end+1)}
             else:
@@ -347,31 +317,21 @@ def find_decel_end(times,standstill_start):
             break
     return index
 
-def find_decel_start(speed,end,thres,window_size=10):
+def find_decel_start(speed,end,speed_diff_thres,window_size=10):
     start_index = None
     if end is None:
         return start_index
     if end+1-window_size > 0:
         max_speed = max(speed[0:end+1-window_size])
         start_index = list(speed).index(max_speed)
-    #for i in range(end+1-window_size):
-        #if speed[i] <= 0:
-            #continue
-        #if i + window_size >= end:
-            #break
-        #next_d_speed = speed[i+1] - speed[i]
-        #window_d_speed = speed[i+window_size] - speed[i]
-        #if next_d_speed < 0 and window_d_speed < -1 * thres:
-            #start_index = i
-            #break
     return start_index
 
-def get_decel_profiles(agents_dict,standstill,d_speed_thres,window_size=10):
+def get_decel_profiles(agents_dict,standstill,speed_diff_thres,window_size=10):
     decel = {}
     for id in agents_dict.keys():
         if len(standstill[id]) > 0:
             decel_end = find_decel_end(agents_dict[id]['time'],standstill[id][0][0])
-            decel_start = find_decel_start(agents_dict[id]['smooth_speed_lon'],decel_end,d_speed_thres,window_size)
+            decel_start = find_decel_start(agents_dict[id]['smooth_speed_lon'],decel_end,speed_diff_thres,window_size)
             if decel_start is not None and decel_end is not None:
                 decel[id] = {agents_dict[id]['time'][i]: agents_dict[id]['acc_lon'][i] for i in range(decel_start,decel_end+1)}
             else:
@@ -395,9 +355,12 @@ def plot_acceleration_histogram(values, max_value, bin_size, output_directory):
     plt.bar(x, counts, width=bin_size, facecolor='green', edgecolor='black', alpha=0.7)
     plt.xlabel(r"Acceleration ($\text{m/s}^2$)",fontsize=20)
     plt.ylabel("Count",fontsize=20)
+    plt.xticks(fontsize=15)
+    plt.yticks(fontsize=15)
     plt.grid(alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "acceleration_histogram.png")
+    if output_directory is not None:
+        plt.savefig(output_directory + "acceleration_histogram.svg", bbox_inches="tight ")
     plt.show()
 
 def plot_deceleration_histogram(values, min_value, bin_size, output_directory):
@@ -417,9 +380,12 @@ def plot_deceleration_histogram(values, min_value, bin_size, output_directory):
     plt.bar(x, counts, width=bin_size, facecolor='red', edgecolor='black', alpha=0.7)
     plt.xlabel(r"Deceleration ($\text{m/s}^2$)",fontsize=20)
     plt.ylabel("Count",fontsize=20)
+    plt.xticks(fontsize=15)
+    plt.yticks(fontsize=15)
     plt.grid(alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "deceleration_histogram.png")
+    if output_directory is not None:
+        plt.savefig(output_directory + "deceleration_histogram.svg", bbox_inches="tight")
     plt.show()
 
 def plot_jam_spacing_histogram(values, max_value, bin_size, output_directory):
@@ -437,11 +403,14 @@ def plot_jam_spacing_histogram(values, max_value, bin_size, output_directory):
     # Plot
     plt.figure(figsize=(6, 4))
     plt.bar(x, counts, width=bin_size, facecolor='blue', edgecolor='black', alpha=0.7)
-    plt.xlabel("Jam_spacing (m)")
-    plt.ylabel("Count")
+    plt.xlabel("Jam_spacing (m)",fontsize=20)
+    plt.ylabel("Count",fontsize=20)
+    plt.xticks(fontsize=15)
+    plt.yticks(fontsize=15)
     plt.grid(alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "jam_spacing_histogram.pdf")
+    if output_directory is not None:
+        plt.savefig(output_directory + "jam_spacing_histogram.svg", bbox_inches="tight")
     plt.show()
 
 def plot_sat_hw_histogram(values, max_value, bin_size, output_directory):
@@ -459,11 +428,14 @@ def plot_sat_hw_histogram(values, max_value, bin_size, output_directory):
     # Plot
     plt.figure(figsize=(6, 4))
     plt.bar(x, counts, width=bin_size, facecolor='blue', edgecolor='black', alpha=0.7)
-    plt.xlabel("Saturation headway (s)")
-    plt.ylabel("Count")
+    plt.xlabel("Saturation headway (s)",fontsize=20)
+    plt.ylabel("Count",fontsize=20)
+    plt.xticks(fontsize=15)
+    plt.yticks(fontsize=15)
     plt.grid(alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "sat_hw_histogram.pdf")
+    if output_directory is not None:
+        plt.savefig(output_directory + "sat_hw_histogram.svg", bbox_inches="tight")
     plt.show()
 
 def plot_lat_acc_histogram(values, max_value, bin_size, output_directory):
@@ -483,9 +455,12 @@ def plot_lat_acc_histogram(values, max_value, bin_size, output_directory):
     plt.bar(x, counts, width=bin_size, facecolor='blue', edgecolor='black', alpha=0.7)
     plt.xlabel(r"Lateral acceleration ($\text{m/s}^2$)",fontsize=20)
     plt.ylabel("Count",fontsize=20)
+    plt.xticks(fontsize=15)
+    plt.yticks(fontsize=15)
     plt.grid(alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "lat_acceleration_histogram.png")
+    if output_directory is not None:
+        plt.savefig(output_directory + "lat_acceleration_histogram.svg")
     plt.show()
 
 def plot_lat_speed_histogram(values, max_value, bin_size, output_directory):
@@ -505,9 +480,12 @@ def plot_lat_speed_histogram(values, max_value, bin_size, output_directory):
     plt.bar(x, counts, width=bin_size, facecolor='blue', edgecolor='black', alpha=0.7)
     plt.xlabel("Maximum lateral speed (m/s)",fontsize=20)
     plt.ylabel("Count",fontsize=20)
+    plt.xticks(fontsize=15)
+    plt.yticks(fontsize=15)
     plt.grid(alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_directory + "lat_speed_histogram.png")
+    if output_directory is not None:
+        plt.savefig(output_directory + "lat_speed_histogram.svg")
     plt.show()
 
 # Functions needed for response time computation

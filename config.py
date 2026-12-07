@@ -14,20 +14,18 @@ bound = 'WB'
 intersection_type = 'signalized' # signalized or unsignalized
 lane_id = 'b' # 'b' for bike lane or number of car lane
 
-# file_directory = "C:\\Users\\yingni\\Documents\\BikeZ_data_published\\"
-file_directory = "C:/Users/ShaimaaElBaklish/OneDrive - ETH Zurich/BikeZ-Subsampled/"
+file_directory = "C:\\Users\\yingni\\Documents\\BikeZ_data_published\\"
+# file_directory = "C:/Users/ShaimaaElBaklish/OneDrive - ETH Zurich/BikeZ-Subsampled/"
 
 registry = pickle.load(open(file_directory +"registry_files\\registry_location" + repr(location) + ".pkl", 'rb'))
 geometry_store = registry['geometry_store']
 segment_registry = registry['segment_registry']
 movement_registry = registry['movement_registry']
-#print(segment_registry)
 
 segment_bound = segment + '_' + bound
-# segment_role = find_segment_role(movement_registry,segment_bound)
-segment_role = 'approach'
-#print(segment_role)
-#print(segment_registry[segment_bound])
+segment_role = find_segment_role(movement_registry,segment_bound)
+# Direct value assignment for the segment role
+# segment_role = 'approach'
 
 stop_line = 0
 s_stop_adjust = 0
@@ -42,7 +40,6 @@ elif segment_role == 'approach' and intersection_type == 'unsignalized':
 #-----------------------------------------------------------------------------
 
 is_forward = segment_registry[segment_bound]['is_forward']
-#print(is_forward)
 
 if is_forward == False:
     stop_line = -1 * stop_line
@@ -50,16 +47,12 @@ if is_forward == False:
 root_output_directory = "./output/"
 if lane_id == 'b':
     lane_width = segment_registry[segment_bound]['bike_lane']['w_bike']
-    # output_directory = "C:\\Users\\yingni\\Documents\\BikeZ_data_output\\location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\lane_" + lane_id + "\\"
-    output_directory = root_output_directory + "location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\lane_" + lane_id + "\\"
+    output_directory = "C:\\Users\\yingni\\Documents\\BikeZ_data_output\\location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\lane_" + lane_id + "\\"
+    # output_directory = root_output_directory + "location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\lane_" + lane_id + "\\"
 else:
     lane_width = 1 # no normalization
-    # output_directory = "C:\\Users\\yingni\\Documents\\BikeZ_data_output\\location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\lane_" + repr(lane_id) + "\\"
-    output_directory = root_output_directory + "location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\lane_" + repr(lane_id) + "\\"
-
-#print('geometry_store',geometry_store.keys())
-#print('segment_registry',segment_registry.keys())
-#print('movement_registry',movement_registry.keys())
+    output_directory = "C:\\Users\\yingni\\Documents\\BikeZ_data_output\\location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\lane_" + repr(lane_id) + "\\"
+    # output_directory = root_output_directory + "location" + repr(location) + "\\" + v_type + "\\" + segment_bound + "\\lane_" + repr(lane_id) + "\\"
 
 #-----------------------------------------------------------------------------
 if __name__ == "__main__":

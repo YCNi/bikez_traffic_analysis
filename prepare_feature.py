@@ -5,7 +5,7 @@ import pickle
 from matplotlib import pyplot as plt
 
 from read_data import read_data
-from visualization import plot_2D, plot_2D_raw, plot_2D_movement, plot_2D_segment, plot_2D_segment_in_bike_lane, plot_2D_individual, plot_pos_lon, plot_pos_lon_cycles, plot_pos_lon_individual, plot_pos_lon_standstill
+from visualization import plot_2D_bike_lane_color, plot_2D, plot_2D_movement, plot_2D_segment, plot_2D_segment_bike_lane_color, plot_2D_individual, plot_pos_lon, plot_pos_lon_cycles, plot_pos_lon_individual, plot_pos_lon_standstill
 from filter import filter_in_bike_lane, filter_in_segment, filter_car_lane
 from detection_functions import detect_standstill, find_cycles, find_pass_interval, find_reverse_parking, manual_clean_cycles
 from features import smooth_accel, smooth_pos_speed
@@ -44,11 +44,8 @@ def prepare_feature(standstill_time_thres=2, standstill_fluc_thres=0.3, standsti
             max_x = max([max(agents[id].x_list) for id in agents])
             min_y = min([min(agents[id].y_list) for id in agents])
             max_y = max([max(agents[id].y_list) for id in agents])
-            # plot_2D(agents,(min_x,max_x,min_y,max_y))
 
             agents_segment_dict = filter_in_segment(agents,segment_bound,is_forward)
-            # plot_2D_segment(agents,segment_bound,(min_x,max_x,min_y,max_y))
-            # plot_2D_segment_in_bike_lane(agents,segment_bound,(min_x,max_x,min_y,max_y))
 
             reverse_parking_agents = find_reverse_parking(agents_segment_dict)
             with open(output_directory + "reverse_parking_agents_" + date + "_" + time_slot + ".pkl", "wb") as f:
@@ -60,12 +57,12 @@ def prepare_feature(standstill_time_thres=2, standstill_fluc_thres=0.3, standsti
                 pickle.dump(agents_segment_dict, f)
             
             if segment_role == 'departure':
-                stop_line_ver = max([max(agents_segment_dict[id]['smooth_pos_lon']) for id in agents_segment_dict]) # to be updated
+                stop_line_ver = max([max(agents_segment_dict[id]['smooth_pos_lon']) for id in agents_segment_dict])
             else:
                 stop_line_ver = stop_line
             
             standstill = detect_standstill(agents_segment_dict, reverse_parking_agents, stop_line_ver, max_queue_length=100, time_thres=standstill_time_thres, fluc_thres=standstill_fluc_thres, dist_thres=standstill_dist_thres)
-            #plot_pos_lon_standstill(agents_segment_dict,stop_line,standstill,None)
+            #plot_pos_lon_standstill(agents_segment_dict,stop_line,standstill,None,None)
             with open(output_directory + "standstill_" + date + "_" + time_slot + ".pkl", "wb") as f:
                 pickle.dump(standstill, f)
 
@@ -80,7 +77,7 @@ def prepare_feature(standstill_time_thres=2, standstill_fluc_thres=0.3, standsti
             if segment_role == 'approach' and intersection_type == 'signalized':
                 pass_time_dict, pass_interval = find_pass_interval(agents_lane_dict,stop_line_ver,standstill,plot=False)
                 cycles = find_cycles(pass_time_dict,pass_interval,pass_interval_thres)
-                #plot_pos_lon_cycles(agents_lane_dict,stop_line,standstill,cycles,None)
+                #plot_pos_lon_cycles(agents_lane_dict,stop_line,standstill,cycles,None,None)
                 with open(output_directory + "pass_time_dict_" + date + "_" + time_slot + ".pkl", "wb") as f:
                     pickle.dump(pass_time_dict, f)
                 with open(output_directory + "cycles_" + date + "_" + time_slot + ".pkl", "wb") as f:

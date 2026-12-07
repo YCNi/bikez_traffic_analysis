@@ -4,9 +4,9 @@ from matplotlib import pyplot as plt
 import json
 
 from config import v_type, dates, time_slots, output_directory
-from features import compute_headways, plot_headway_log_survival, plot_headway_pdf
+from features import compute_headways, plot_headway_pdf
 
-def determine_headway_thres(headway_thres, look_ahead):
+def compute_headway_distribution(headway_thres, look_ahead):
 
     headway_values_all = []
 
@@ -41,7 +41,6 @@ def determine_headway_thres(headway_thres, look_ahead):
 
     total_hw_num = len(headway_values_all)
     print('total number of headways',total_hw_num)
-    plot_headway_log_survival(headway_values_all, 8, 0.25, headway_thres, output_directory)
 
     filtered_headways = [hw for hw in headway_values_all if hw <= headway_thres]
     mean_filtered_headway = mean(filtered_headways)
@@ -60,8 +59,8 @@ def determine_headway_thres(headway_thres, look_ahead):
         json.dump(summary, file, indent=4)
 
 if __name__ == "__main__":
-    print("Determining headway threshold...")
+    print("Computing headway distribution...")
     if v_type == 'bikes':
-        determine_headway_thres(headway_thres = 8, look_ahead = 60)
+        compute_headway_distribution(headway_thres = 8, look_ahead = 60)
     elif v_type == 'vehicles':
-        determine_headway_thres(headway_thres = 8, look_ahead = 100)
+        compute_headway_distribution(headway_thres = 8, look_ahead = 100)
