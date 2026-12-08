@@ -59,5 +59,12 @@ This enables the analysis of jam spacings and saturated (discharge) headways.
 The maximum longitudinal deceleration and acceleration can also be analysed after getting the profiles before and after the standstill phase for every agent.
 Note that a speed difference threshold needs to be specified to find the end of the acceleration phase.
 
+## response_time.py
+For all lanes regardless of the segment role, the response time of followers to their leaders can be estimated. Continuous leader-follower episodes are extracted using a look ahead distance threshold; short episodes and episodes with no movement are discarded. For every episode, the follower's acceleration is cross-correlated with the delayed relative speed (Pearson, Spearman or Kendall), and the response time is the delay that maximizes the score.
+The log-normal fit of the distribution is saved with the mean and standard deviation to `statistics_summary.json`.
+
+## bfd.py
+Derives the fundamental diagram of the target lane from leader-follower episodes (BFD = bike fundamental diagram; a similar pipeline applies to car with PFD = platoon fundamental diagram). For every pair of consecutive frames, a pseudo-state (density, flow, speed) is computed from the space-time region spanned by the follower and its leader. The pseudo-states are then aggregated into density bins. Optionally, a fundamental diagram is calibrated to the binned data with differential evolution: the Wu model for bikes (with an optional capacity drop) and the exponential model for vehicles.
+
 ## To cite
 Coming soon
