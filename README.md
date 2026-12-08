@@ -12,6 +12,11 @@ The data processing pipeline is not part of this repository and can be found [he
 
 Different from pure statistical approaches proposed in the past, this framework aims to utilize the full potential of trajectories by first identifying behavioural features, such as standstill and overtaking, with rule-based logic before analysing the properties.
 
+## Workflow
+1. Set the location, vehicle type, dates, time slots, segment, bound, lane and data directory in `config.py`.
+2. Run `prepare_feature.py` to filter, smooth and detect standstill phases (and departure cycles for approach segments).
+3. Run the analyses that fit your segment.
+
 ## config.py
 Specify the location, vehicle type, dates, time slots, segment, bound, lane to be analysed here.
 The file directory where the data are stored also needs to be customized.
